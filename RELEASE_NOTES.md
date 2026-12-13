@@ -1,3 +1,25 @@
+# Unreleased
+
+## Structured answers (now the default)
+
+- `--answer-format json` (or `ANSWER_FORMAT=json`) asks the model for JSON that matches a schema built for each question: every point must cite at least one review, and only the numbers of the supplied reviews are allowed. The result goes through the same citation validation and single repair as text mode.
+- A full 30-case comparison on the benchmark machine (Ollama 0.32.5, `llama3.2` + `mxbai-embed-large`) justified switching the default: JSON mode reached answer success 0.96 and citation validity 0.96 (text: 0.84/0.84), expected-action accuracy 0.967 vs 0.867, support proxy 0.88 vs 0.82, abstention recall 1.000 in both, with 24 first-attempt answers and only 6 repair attempts vs 11 and 19, at lower mean latency (2.65 s vs 3.27 s). Reports: `evaluation/results/json-run/` and `evaluation/results/text-run/`. Text remains available via `--answer-format text` / `ANSWER_FORMAT=text` / the dashboard selector, including for models without structured-output support.
+- Evaluation reports now record the answer format and how many cases were answered on the first attempt.
+- The dashboard exposes the same choice as an **Answer format** selectbox in Local models and shows the mode (and any repair attempt) under each answer.
+- Committed the clean `25b65ff` benchmark run that the portfolio publishes (`evaluation/results/v0.2.0-25b65ff-ollama-0.32.5/`): answer success 0.880, citation validity 0.880, 9 of 30 cases answered on the first attempt, 21 repairs, mean latency 27.4 s. The earlier `v0.2.0-ollama-0.32.5` run predates the repair step and stays for comparison.
+
+## Hybrid retrieval (semantic + BM25, now the default)
+
+- `--retrieval-mode hybrid` (or `RETRIEVAL_MODE=hybrid`) fuses a 50-deep semantic candidate pool and a 50-deep BM25 keyword pool with weighted reciprocal rank fusion (semantic ranks weighted ×4, k=60). `semantic` and `bm25` modes remain available via CLI flag, environment variable, and the dashboard **Retrieval mode** selector. The BM25 implementation moved from the evaluation layer into `vector.py` so production search and the evaluation baseline share one code path; the index is built from the store's documents and cached on the store object keyed by document IDs, falling back to semantic ranking when a store cannot supply document text.
+- Equal-weight fusion measured worse than semantic-only on the bundled benchmark (recall@5 0.870 vs 0.913), so the stronger retriever is weighted higher. Weighted hybrid reached recall@5 0.923 / hit rate 1.000 / MRR@5 0.980 vs semantic 0.913 / 1.000 / 0.960 and BM25 0.770 / 0.880 / 0.753. End-to-end with JSON answers it matched semantic retrieval on answer success (0.96), citation validity (0.96), expected-action accuracy (0.967) and abstention recall (1.000), with 24 first-attempt answers and 6 repair attempts, at lower mean latency on this machine. The lexical support proxy was lower under hybrid evidence ordering (0.80 vs 0.88 for semantic+JSON) — recorded as a tradeoff of that heuristic, in `evaluation/results/hybrid-run/` alongside `json-run/`.
+- Evaluation reports now compare all three retrievers: schema v4 additively extends v3 with `hybrid_retrieval` results and `semantic_baseline` observations, and records the retrieval mode in the configuration.
+
+## Packaging and search
+
+- The application now lives in a single `local_review_intelligence` package under `src/`. Installing it no longer adds top-level modules named `agent`, `main`, `vector`, `evaluation` or `dashboard` to the environment, and CI fails if the wheel ever ships files outside the package. The `local-ai-agent` command, `uv run streamlit run dashboard.py` and `uv run python main.py` work as before.
+- Removed the duplicate copy of the bundled dataset from the repository root; the packaged copy is the only one.
+- Semantic search no longer fetches the entire collection for every question. It requests only the top results it needs and widens the window only when filters reject too many. Tests check that the results are identical to ranking every review first. (Hybrid mode additionally loads document text for its BM25 index; see the hybrid retrieval section above.)
+
 # Local AI Agent v0.2.0
 
 ## What changed

@@ -7,9 +7,7 @@ from unittest.mock import patch
 from langchain_core.documents import Document
 from streamlit.testing.v1 import AppTest
 
-import agent
-import ollama_health
-import vector
+from local_review_intelligence import agent, ollama_health, vector
 
 DASHBOARD_SCRIPT = str(Path(__file__).resolve().parent.parent / "dashboard.py")
 
@@ -17,6 +15,14 @@ DASHBOARD_SCRIPT = str(Path(__file__).resolve().parent.parent / "dashboard.py")
 class MixedTokenModel:
     def invoke(self, _: str) -> str:
         return "Guests praise the crispy crust [1].\n\nINSUFFICIENT_EVIDENCE"
+
+
+class StructuredModel:
+    def invoke(self, _: str, **__: object) -> str:
+        return (
+            '{"status": "answer", "points": '
+            '[{"text": "Guests praise the crispy crust.", "citations": [1]}]}'
+        )
 
 
 class DashboardStore:
@@ -60,6 +66,21 @@ class DashboardRenderTest(unittest.TestCase):
         self.assertIn(
             "Chat is disabled until Ollama is running",
             application.warning[0].value,
+        )
+        format_selectors = [
+            item for item in application.selectbox if item.label == "Answer format"
+        ]
+        self.assertEqual(len(format_selectors), 1)
+        self.assertEqual(format_selectors[0].value, "json")
+        self.assertEqual(list(format_selectors[0].options), ["Text", "JSON"])
+        retrieval_selectors = [
+            item for item in application.selectbox if item.label == "Retrieval mode"
+        ]
+        self.assertEqual(len(retrieval_selectors), 1)
+        self.assertEqual(retrieval_selectors[0].value, "hybrid")
+        self.assertEqual(
+            list(retrieval_selectors[0].options),
+            ["Semantic", "BM25 keyword", "Hybrid (semantic + BM25)"],
         )
 
     def test_adapts_uploaded_platform_schema(self) -> None:
@@ -121,6 +142,10 @@ Nigeria,Atlas Pizza,Neutral,Fair meal,2026-01-03,The meal was acceptable.
             patch.object(agent, "create_chat_model", return_value=MixedTokenModel()),
         ):
             application = AppTest.from_file(DASHBOARD_SCRIPT).run(timeout=30)
+            format_selector = next(
+                item for item in application.selectbox if item.label == "Answer format"
+            )
+            format_selector.set_value("text").run(timeout=30)
             application.chat_input[0].set_value(
                 "What do guests say about the crust?"
             ).run(timeout=30)
@@ -130,6 +155,39 @@ Nigeria,Atlas Pizza,Neutral,Fair meal,2026-01-03,The meal was acceptable.
         self.assertIn("Guests praise the crispy crust [1].", rendered_markdown)
         self.assertNotIn("INSUFFICIENT_EVIDENCE", rendered_markdown)
         self.assertIn("#### Evidence", rendered_markdown)
+
+    def test_json_answer_format_is_passed_to_the_answer_pipeline(self) -> None:
+        health = ollama_health.OllamaHealth(
+            True,
+            ("llama3.2:latest", "mxbai-embed-large:latest"),
+            (),
+        )
+        host = "http://dashboard-json-format:11434"
+        with (
+            patch.object(ollama_health, "DEFAULT_OLLAMA_HOST", host),
+            patch.object(ollama_health, "check_ollama", return_value=health),
+            patch.object(vector, "create_vector_store", return_value=DashboardStore()),
+            patch.object(agent, "create_chat_model", return_value=StructuredModel()),
+        ):
+            application = AppTest.from_file(DASHBOARD_SCRIPT).run(timeout=30)
+            format_selector = next(
+                item for item in application.selectbox if item.label == "Answer format"
+            )
+            format_selector.set_value("json").run(timeout=30)
+            application.chat_input[0].set_value(
+                "What do guests say about the crust?"
+            ).run(timeout=30)
+
+        self.assertEqual(list(application.exception), [])
+        rendered_markdown = "\n".join(item.value for item in application.markdown)
+        self.assertIn("Guests praise the crispy crust. [1]", rendered_markdown)
+        self.assertTrue(
+            any(
+                item.value.startswith("Answer format: json")
+                and "Retrieval: hybrid" in item.value
+                for item in application.caption
+            )
+        )
 
 
 if __name__ == "__main__":

@@ -1,6 +1,10 @@
 import unittest
 
-from ollama_health import check_ollama, model_metadata, ollama_version
+from local_review_intelligence.ollama_health import (
+    check_ollama,
+    model_metadata,
+    ollama_version,
+)
 
 
 class FakeClient:

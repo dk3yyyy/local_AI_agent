@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from vector import (
+from local_review_intelligence.vector import (
     DEFAULT_STORAGE_ROOT,
     ColumnMapping,
     detect_column_mapping,

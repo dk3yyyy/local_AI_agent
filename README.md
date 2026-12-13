@@ -22,7 +22,7 @@ By default, runtime review data, embeddings, and prompts are processed by embedd
 - **Safe offline state:** analytics still load when Ollama is unavailable, while the app shows exact setup commands instead of crashing.
 - **Adaptive CSV upload:** automatically detect common headers, manually map unfamiliar names, and isolate every dataset in content-addressed Chroma storage.
 - **Reconciled indexing:** content-derived IDs survive reordering; additions, changed records, and deletions are synchronized safely.
-- **Measured RAG:** a versioned 30-case evaluation across nine answerable domains plus abstention compares semantic retrieval with a deterministic BM25 keyword baseline, then measures citation validity, a transparent reference-term support proxy, expected-action accuracy, answer success, and abstention recall.
+- **Measured RAG:** a versioned 30-case evaluation across nine answerable domains plus abstention compares semantic, BM25 keyword, and hybrid retrieval, then measures citation validity, a transparent reference-term support proxy, expected-action accuracy, answer success, and abstention recall.
 - **Installable CLI:** the packaged `local-ai-agent` command exposes status, ask, chat, and evaluate workflows.
 - **Local execution by default:** Ollama handles embeddings and answer generation unless a remote host is explicitly configured.
 
@@ -91,7 +91,12 @@ The dashboard can immediately display dataset metrics and reviews. AI questions 
 2. Confirm the suggested column mapping. Only review text is required.
 3. Filter by any mapped ratings, dates, sentiments, restaurants, or countries.
 4. Review the adaptive metrics, distribution chart, and matching rows.
-5. Ask a question and expand the source records beneath the answer.
+5. Optionally choose the answer format and retrieval mode in **Local models**: `JSON`
+   (default) asks for structured points that each cite only supplied reviews; `Text`
+   writes freeform prose with `[n]` citations. Retrieval defaults to `Hybrid`
+   (semantic + BM25); `Semantic` and `BM25 keyword` are also available. Both pass
+   through the same citation validation, and the modes used are shown under each answer.
+6. Ask a question and expand the source records beneath the answer.
 
 Common headers are detected automatically, including:
 
@@ -145,11 +150,62 @@ Write a reproducible machine-readable report and a Markdown summary:
 uv run local-ai-agent evaluate --report-dir evaluation/results/my-run
 ```
 
+Structured (JSON) answers are the default. The model must return JSON that matches a schema
+built for each question: every point carries at least one citation, and only the numbers of the
+reviews actually supplied are allowed. The reply is converted to cited prose and checked by the
+same citation validation as text mode, with the same single repair attempt. Pass
+`--answer-format text` (or `ANSWER_FORMAT=text`) for the original freeform prose mode, which is
+also the fallback for chat models without structured-output support.
+
+```bash
+uv run local-ai-agent ask "What do guests say about the crust?"            # JSON (default)
+uv run local-ai-agent ask "What do guests say about the crust?" --answer-format text
+```
+
+On the 30-case benchmark (this machine, Ollama 0.32.5, `llama3.2` + `mxbai-embed-large`
+digests matching the committed reports), JSON mode beat text mode on every model-dependent
+metric: answer success 0.96 vs 0.84, citation validity 0.96 vs 0.84, expected-action accuracy
+0.967 vs 0.867, support proxy 0.88 vs 0.82, with abstention recall 1.000 in both. JSON answered
+24 cases on the first attempt with only 6 repair attempts (all abstention confirmations) and
+lower mean latency (2.65s vs 3.27s), vs 11 first-attempt answers and 19 repairs in text mode.
+The full reports are in `evaluation/results/json-run/` and `evaluation/results/text-run/`;
+reproduce the comparison with:
+
+```bash
+uv run local-ai-agent evaluate --answer-format text --report-dir evaluation/results/text-run
+uv run local-ai-agent evaluate --report-dir evaluation/results/json-run
+```
+
+Hybrid retrieval (semantic + BM25) is the default retrieval mode. It fuses a 50-deep
+semantic candidate pool and a 50-deep BM25 keyword pool with weighted reciprocal rank
+fusion (semantic ranks weighted ×4). Equal-weight fusion measured worse than
+semantic-only on this benchmark, so the stronger embedding ranking carries more weight
+while exact keyword hits can still surface. On the same 30 cases, hybrid retrieval
+reached recall@5 0.923 / hit rate 1.000 / MRR@5 0.980, vs semantic 0.913 / 1.000 / 0.960
+and BM25 0.770 / 0.880 / 0.753. End-to-end with JSON answers, hybrid kept answer success
+0.96, citation validity 0.96, expected-action accuracy 0.967 and abstention recall 1.000,
+with 24 first-attempt answers and 6 repair attempts — identical headline outcomes to
+semantic retrieval. The lexical support proxy was lower under hybrid evidence ordering
+(0.80 vs 0.88); treat that as a known tradeoff of the heuristic, not a factuality proof.
+The committed report is in `evaluation/results/hybrid-run/`; reproduce the retrieval
+comparison with:
+
+```bash
+uv run local-ai-agent evaluate --report-dir evaluation/results/hybrid-run
+uv run local-ai-agent evaluate --retrieval-mode semantic --report-dir evaluation/results/semantic-run
+```
+
+For stores that cannot supply document text for a BM25 index, hybrid search falls back
+to semantic ranking. Each report records its answer format, retrieval mode, and how many
+cases were answered on the first attempt, alongside repairs, citation validity, answer
+success and latency.
+
 The versioned case manifest is tied to the dataset SHA-256 and uses immutable
 content-derived source IDs for gold relevance. The report records model tags
 and immutable Ollama digests, dataset and case-set hashes, retrieval limit,
-runtime versions, per-case RAG and BM25 rankings, and aggregate metrics. Report
-schema v3 additively extends v2 with answer diagnostics; consumers should branch
+runtime versions, per-case RAG, semantic-baseline, and BM25 rankings, and aggregate
+metrics. Report schema v3 additively extended v2 with answer diagnostics, and v4
+additively extends v3 with `hybrid_retrieval` results; consumers should branch
 on `schema_version` before reading those fields. Each RAG observation records the
 initial and final structured validation reasons and whether a repair was
 attempted. Raw initial and repair model responses are omitted by default; pass
@@ -158,8 +214,8 @@ dashboard continue to expose only validated answers or safe fallback messages.
 Raw model responses may echo source review text, so treat opted-in evaluation
 artifacts as potentially sensitive and review or redact them before sharing or
 committing.
-Retrieval quality is reported as recall@k, hit rate@k, and MRR@k for both
-semantic search and the BM25 baseline. Relevance judgments are known-positive,
+Retrieval quality is reported as recall@k, hit rate@k, and MRR@k for
+semantic search, the BM25 baseline, and hybrid retrieval when present. Relevance judgments are known-positive,
 not exhaustive. The generated report is evidence for this fixed benchmark
 configuration, not a claim about general RAG performance.
 
@@ -169,7 +225,7 @@ The original source-tree command remains available for development:
 uv run python main.py
 ```
 
-Use `--help` on the main command or a subcommand to see model, host, dataset, rating, date, sentiment, restaurant, country, and evidence-limit options. The CLI auto-detects recognized aliases; use the dashboard mapping panel for unfamiliar column names.
+Use `--help` on the main command or a subcommand to see model, host, dataset, rating, date, sentiment, restaurant, country, retrieval-mode, answer-format, and evidence-limit options. The CLI auto-detects recognized aliases; use the dashboard mapping panel for unfamiliar column names.
 
 ## Configuration
 
@@ -180,6 +236,8 @@ The defaults can be changed through command options, dashboard controls, or thes
 | `OLLAMA_HOST` | `http://localhost:11434` |
 | `CHAT_MODEL` | `llama3.2` |
 | `EMBEDDING_MODEL` | `mxbai-embed-large` |
+| `ANSWER_FORMAT` | `json` (or `text`) |
+| `RETRIEVAL_MODE` | `hybrid` (or `semantic` / `bm25`) |
 | `LOCAL_AI_STORAGE_ROOT` | `~/.local/share/local-ai-agent` |
 
 ## Storage and indexing
@@ -210,7 +268,8 @@ The suite covers:
 - adaptive rating, date, and categorical filtering;
 - Ollama health states;
 - evidence-alias-to-source citation validation and model abstention;
-- the 30-case evaluation set, BM25 baseline, retrieval metrics, and decomposed
+- the 30-case evaluation set, BM25 baseline, hybrid fusion (candidate pools,
+  weighted RRF, index caching, and semantic fallback), retrieval metrics, and decomposed
   answer, citation, support-proxy, and abstention metrics;
 - evaluation-report serialization and credential-safe provenance;
 - deterministic upload storage;
@@ -248,20 +307,22 @@ pass threshold.
 
 ```text
 .
-├── agent.py                         # Answer generation and source-ID validation
-├── dashboard.py                     # Streamlit review-intelligence dashboard
-├── dashboard_support.py             # Validated, content-addressed CSV uploads
-├── evaluation.py                    # RAG evaluation runner and metrics
-├── main.py                          # Status, ask, chat, and evaluate CLI
-├── ollama_health.py                 # Ollama and model preflight checks
-├── vector.py                        # Validation, identity, reconciliation, and retrieval
-├── local_ai_agent/                  # Installed entry point and packaged data
-│   └── data/rag_cases.json          # Curated RAG evaluation set
+├── src/local_review_intelligence/   # The installable package (nothing else is installed)
+│   ├── agent.py                     # Answer generation and source-ID validation
+│   ├── cli.py                       # Status, ask, chat, and evaluate CLI (`local-ai-agent`)
+│   ├── dashboard.py                 # Streamlit review-intelligence dashboard
+│   ├── dashboard_support.py         # Validated, content-addressed CSV uploads
+│   ├── evaluation.py                # RAG evaluation runner and metrics
+│   ├── ollama_health.py             # Ollama and model preflight checks
+│   ├── vector.py                    # Validation, identity, reconciliation, and retrieval
+│   └── data/                        # Bundled reviews and the curated RAG evaluation set
+├── dashboard.py                     # Thin launcher for `streamlit run dashboard.py`
+├── main.py                          # Thin launcher for `python main.py`
 ├── docs/architecture.md             # Architecture and privacy boundaries
 ├── docs/architecture.svg            # Editable architecture diagram
-├── evaluation/results/               # Versioned JSON and Markdown benchmark reports
-├── SECURITY.md                       # Reporting policy and scoped risk acceptance
-├── tests/                            # Unit, integration, evaluation, and dashboard tests
+├── evaluation/results/              # Versioned JSON and Markdown benchmark reports
+├── SECURITY.md                      # Reporting policy and scoped risk acceptance
+├── tests/                           # Unit, integration, evaluation, and dashboard tests
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -273,12 +334,14 @@ ChromaDB is declared directly at the newest PyPI release verified during this up
 ## Current limitations
 
 - Semantic questions and measured evaluations require a reachable Ollama service and both configured models.
+- The default JSON answer format requires the chat model/Ollama endpoint to honour structured-output schemas; use text mode (`--answer-format text`, `ANSWER_FORMAT=text`, or the dashboard selector) for models without that support.
 - Browser uploads remain limited to 10 MB. Large datasets require a future chunked/local-path ingestion path rather than merely increasing Streamlit's limit.
-- Rating, date, sentiment, restaurant, and country filters are applied after semantic ranking. This is suitable for small local datasets but not optimized for very large collections.
+- Rating, date, sentiment, restaurant, and country filters are applied to ranked results. Semantic search asks Chroma for only the top results it needs and widens the window (four times larger each step) only when filters reject too many. Hybrid/BM25 search additionally loads document text to build its keyword index (cached for the lifetime of the store object, keyed by document IDs). Very selective filters on very large collections can still rank many reviews; filtering inside the index is the next step.
 - Automatic mapping is conservative. Unfamiliar or ambiguous headers require confirmation in the dashboard.
 - Sentiment labels are displayed and filtered as supplied. The application does not infer sentiment when the dataset lacks a sentiment column.
 - The reference-term support proxy checks expected terms against answers and cited source text; it is not an LLM judge or proof that every claim is correct.
-- Topic modeling, hybrid keyword retrieval, and reranking are not implemented.
+- Topic modeling and reranking are not implemented. Hybrid retrieval fuses semantic and BM25 candidate pools; it does not rerank them with a cross-encoder or LLM judge.
+- BM25 keyword search runs over document text loaded from the vector store (cached per store contents). Very large collections would benefit from a persisted index and filtering inside the index instead of post-filtering ranked candidates.
 - The application does not provide authentication or multi-user isolation and should not be exposed directly as a shared public service.
 
 ## License

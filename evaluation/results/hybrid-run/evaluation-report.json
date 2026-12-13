@@ -1,0 +1,2169 @@
+{
+  "configuration": {
+    "answer_format": "json",
+    "chat_model": "llama3.2",
+    "embedding_model": "mxbai-embed-large",
+    "evidence_limit": 5,
+    "models": {
+      "llama3.2": {
+        "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+        "modified_at": "2026-07-31 15:02:40.236532+01:00",
+        "resolved_name": "llama3.2:latest",
+        "size": 2019393189
+      },
+      "mxbai-embed-large": {
+        "digest": "468836162de7f81e041c43663fedbbba921dcea9b9fefea135685a39b2d83dd8",
+        "modified_at": "2026-07-31 15:02:38.353688+01:00",
+        "resolved_name": "mxbai-embed-large:latest",
+        "size": 669615493
+      }
+    },
+    "ollama_host": "http://localhost:11434",
+    "ollama_version": "0.32.5",
+    "retrieval_mode": "hybrid"
+  },
+  "diagnostics": {
+    "final_failure_reasons": {
+      "clean_abstention": 6
+    },
+    "first_attempt_answer_count": 24,
+    "initial_failure_reasons": {
+      "clean_abstention": 6
+    },
+    "outcomes": {
+      "answered": 24,
+      "model_abstention_confirmed_after_repair": 6
+    },
+    "raw_responses_included": false,
+    "repair_attempt_count": 6,
+    "repair_success_count": 0
+  },
+  "evaluation_set": {
+    "abstention_case_count": 5,
+    "answerable_case_count": 25,
+    "case_count": 30,
+    "categories": {
+      "abstention": 5,
+      "beverages": 1,
+      "dietary": 2,
+      "ingredients": 2,
+      "menu": 6,
+      "operations": 4,
+      "quality-defect": 3,
+      "style": 5,
+      "texture": 1,
+      "value": 1
+    }
+  },
+  "generated_at": "2026-12-13T22:15:19.727690Z",
+  "observations": {
+    "bm25_baseline": [
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "crispy-crust",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_a23134f6b63ffdb4c6fab9baa2cce095",
+          "review_cf6397aa45938d26e42aca081d576a93"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_e82c59e5e8a0069ab75de732490c39d1",
+          "review_0cee7aec6b30d32a93b194f3047ef5b4",
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_8b58fbd7743e24c7f9332a65fb828318",
+          "review_b9521c53f19812b44e478bb616d381e3"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "vegan-cheese",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_20c52415ea843838a45b29821f7ba112"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_20c52415ea843838a45b29821f7ba112",
+          "review_4803ec6912573da6b2b09ee8d11efca4",
+          "review_231bf1e7bc7a4983da6e8971d932733c",
+          "review_4ced72c09a43162a44694cc2fdb4171a"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "dessert-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_f624da623120634ef3ae535a9501688c"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_58f10e007784450cfe4c44e239a3bed7",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_182d10267c2e4a1654aae9786af494d5"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "gluten-free-crust",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_6464cf45ebbd480454abc07065075c3b"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_6464cf45ebbd480454abc07065075c3b",
+          "review_1135e8f866f2f79d951325072190f564",
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_4803ec6912573da6b2b09ee8d11efca4",
+          "review_2f293fad89162c9ceb164d9812bc3d83"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "margherita-components",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_13809cb33172b3c40040348b296245df",
+          "review_5117c8c073d626838c7798930f15b8e1"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_637d1fbaecd307a046cc5b8d9f87614c",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_5117c8c073d626838c7798930f15b8e1",
+          "review_13809cb33172b3c40040348b296245df"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "hawaiian-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_211ffae3b56d5e65fc7edc3f92143b12"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_211ffae3b56d5e65fc7edc3f92143b12",
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_efa9ed9172b37cc0f45b45301c7ed9c3"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "white-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_a6014a29ee06cc625b8b71a2bf39759b"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_a6014a29ee06cc625b8b71a2bf39759b",
+          "review_5666239ad9f3340465ef839c7b49fb11",
+          "review_08709a30ce1fa58227877b0f647f43a3",
+          "review_637d1fbaecd307a046cc5b8d9f87614c"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "vodka-sauce",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_bfeabf92afa1ff6c1644bee468624ca2"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_bfeabf92afa1ff6c1644bee468624ca2",
+          "review_12574e71aaf0b76482d6fc6a57d34502",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_4803ec6912573da6b2b09ee8d11efca4",
+          "review_442067c8d75bbb31443c4aa64f1a1a45"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "buffalo-chicken",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_2ab5eb185f34f7f6233d315242b13034"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_2ab5eb185f34f7f6233d315242b13034",
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_13809cb33172b3c40040348b296245df",
+          "review_30d736e417c06e347851e710514d1046",
+          "review_0689a695ad22db80c369549a9ae071b2"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "breakfast-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_413d502bdf96213e0bd1eb04378cd88e"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_413d502bdf96213e0bd1eb04378cd88e",
+          "review_a74544dcca71945035e4da08cbefb263",
+          "review_08709a30ce1fa58227877b0f647f43a3",
+          "review_46deb903486e7bdbf280ccf75a8053b0",
+          "review_5df87053cbf1f73cd631288f814a9208"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "roman-style",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2",
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_43cc47cc7c997e68800e2faa043b18fc"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "detroit-style",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_dad04092fb528c74b9d80ce442930ee4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_b9521c53f19812b44e478bb616d381e3",
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2",
+          "review_efa9ed9172b37cc0f45b45301c7ed9c3",
+          "review_08222ec4bad55a761d23c3dddf0dae72"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "chicago-deep-dish",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_442067c8d75bbb31443c4aa64f1a1a45"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2",
+          "review_0e5472a8c24c61a7e4de614412461918"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "new-york-style",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_0e5472a8c24c61a7e4de614412461918"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "delivery-problems",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_46deb903486e7bdbf280ccf75a8053b0",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_fb4a5b16a84ab35efc47e281e01894ce"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_8b58fbd7743e24c7f9332a65fb828318"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "long-waits",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_dad04092fb528c74b9d80ce442930ee4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_1a28353790d8c4bc342444fd14f8be78",
+          "review_fcf71fc37903247f060ccea2cf271710",
+          "review_f20617ff46e7cc6abbc2073fca2f43cd"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "large-groups",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_d8101a592a128df0fb622215f018391c"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_d8101a592a128df0fb622215f018391c",
+          "review_41461655b861f0c1a884f500840e0fa0",
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_425a2cada3d6ceebbccbd0b303368183"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "children-and-families",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_42e9a66d38512d7ecd0a86e52f12b2d2",
+          "review_d57690690aac0645faada4223d374551",
+          "review_f20617ff46e7cc6abbc2073fca2f43cd"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_8fcebe00f6c14a995fcc2c90235da9fc",
+          "review_38424247e3760fb18b79d5ce3d40c4a2",
+          "review_a74544dcca71945035e4da08cbefb263"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "drink-pairings",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_2f293fad89162c9ceb164d9812bc3d83",
+          "review_3618241908457302b051385404a70ab0"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_3618241908457302b051385404a70ab0",
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_0bcb5c336ae1650ea59a3fe5d4ebad60",
+          "review_4ced72c09a43162a44694cc2fdb4171a",
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "price-and-value",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_80b54150ee2f71f582c9798263dd92fe",
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_bb1e3ccbdbad8d3f35e41770cc6e6b61"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_08709a30ce1fa58227877b0f647f43a3",
+          "review_0689a695ad22db80c369549a9ae071b2"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "undercooked-centers",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_1a28353790d8c4bc342444fd14f8be78",
+          "review_28360738a639784c3ea351484aef20d2",
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_e8050c6a11acaab43c264cebcdc532a4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_28360738a639784c3ea351484aef20d2",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_49f2ddf7f8434772a008801d3f7dfd95"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "excessive-grease",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_182d10267c2e4a1654aae9786af494d5",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_cf6397aa45938d26e42aca081d576a93",
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1",
+          "review_182d10267c2e4a1654aae9786af494d5"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "negative-sauce-quality",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_12574e71aaf0b76482d6fc6a57d34502",
+          "review_823c8cf17bd94ada444a824145796489",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_bb161bcd8bbe609cc1be19e232fef089"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_9ade82029a7fb5aa8e00ace4a188e0ae",
+          "review_42e9a66d38512d7ecd0a86e52f12b2d2",
+          "review_aa7e1ac88a6d0b562f97f4f00767e253",
+          "review_413d502bdf96213e0bd1eb04378cd88e"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "fresh-ingredients",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_924b8212f2c0052946059cb4c867d038",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_e0cf78dbbb255982fbfb1288297e52ea"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_bb1e3ccbdbad8d3f35e41770cc6e6b61",
+          "review_41461655b861f0c1a884f500840e0fa0",
+          "review_9671a6061820222dd8af1a72592a0a76"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "seasonal-specials",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_5666239ad9f3340465ef839c7b49fb11"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_5666239ad9f3340465ef839c7b49fb11",
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_58f10e007784450cfe4c44e239a3bed7",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_08709a30ce1fa58227877b0f647f43a3"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "parking-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_9065fb1d99a02d0c960161b729015f39",
+          "review_efa9ed9172b37cc0f45b45301c7ed9c3",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_bb1e3ccbdbad8d3f35e41770cc6e6b61"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "wheelchair-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_0ab44afae543aa0a4193a55fd4158e2d",
+          "review_2f293fad89162c9ceb164d9812bc3d83",
+          "review_2ab5eb185f34f7f6233d315242b13034",
+          "review_3618241908457302b051385404a70ab0",
+          "review_5df87053cbf1f73cd631288f814a9208"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "reservations-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_30d736e417c06e347851e710514d1046",
+          "review_f239cd569a160545f30b51fc79098f0b",
+          "review_425a2cada3d6ceebbccbd0b303368183",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_01089957f487f383fe7854b0f2a4f945"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "wifi-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_6464cf45ebbd480454abc07065075c3b",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_46deb903486e7bdbf280ccf75a8053b0"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "delivery-fee-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_46deb903486e7bdbf280ccf75a8053b0",
+          "review_260dae3b81d315fbd9ee924b7f63c49a",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_9065fb1d99a02d0c960161b729015f39"
+        ]
+      }
+    ],
+    "rag": [
+      {
+        "abstained": false,
+        "answer": "- Some guests describe the pizza crust as crispy while still having some chew. [1][2][3]\n- Guests do not consistently describe the pizza crust as both crispy and chewy. [4][5]",
+        "case_id": "crispy-crust",
+        "cited_source_ids": [
+          "review_cf6397aa45938d26e42aca081d576a93",
+          "review_e82c59e5e8a0069ab75de732490c39d1",
+          "review_8fe21bed523d1395f51ec2a0141d9f7f",
+          "review_f239cd569a160545f30b51fc79098f0b",
+          "review_27843d67520f3d3e98ad5dfd65b75bf1"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1820.1048329938203,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_a23134f6b63ffdb4c6fab9baa2cce095",
+          "review_cf6397aa45938d26e42aca081d576a93"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_cf6397aa45938d26e42aca081d576a93",
+          "review_f239cd569a160545f30b51fc79098f0b",
+          "review_e82c59e5e8a0069ab75de732490c39d1",
+          "review_8fe21bed523d1395f51ec2a0141d9f7f",
+          "review_27843d67520f3d3e98ad5dfd65b75bf1"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- Some reviewers report that the vegan cheese has a grainy texture. [1]\n- Some reviewers report that the vegan cheese melts properly. [2]\n- Some reviewers report that the toppings slide off due to an imbalance of sauce and cheese. [3]\n- Some reviewers report that there is not enough cheese on the pizza. [4]\n- Some reviewers report that there is too much cheese on the pizza. [5]",
+        "case_id": "vegan-cheese",
+        "cited_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_20c52415ea843838a45b29821f7ba112",
+          "review_231bf1e7bc7a4983da6e8971d932733c",
+          "review_4803ec6912573da6b2b09ee8d11efca4",
+          "review_260dae3b81d315fbd9ee924b7f63c49a"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2373.0613329971675,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_20c52415ea843838a45b29821f7ba112"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_20c52415ea843838a45b29821f7ba112",
+          "review_231bf1e7bc7a4983da6e8971d932733c",
+          "review_4803ec6912573da6b2b09ee8d11efca4",
+          "review_260dae3b81d315fbd9ee924b7f63c49a"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The reviews mention a dessert pizza. [1]\n- One of the dessert pizzas is recommended, specifically the Nutella and banana dessert pizza. [1]",
+        "case_id": "dessert-pizza",
+        "cited_source_ids": [
+          "review_f624da623120634ef3ae535a9501688c"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1186.4666670153383,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_f624da623120634ef3ae535a9501688c"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_46cb53200f8521feb75e7642d41ab245",
+          "review_1d3902b9c73a6a4fd453e618e8b731dc",
+          "review_3618241908457302b051385404a70ab0",
+          "review_a6014a29ee06cc625b8b71a2bf39759b"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "The gluten-free crust is of good quality and has a nice flavor. [1][2][3]",
+        "case_id": "gluten-free-crust",
+        "cited_source_ids": [
+          "review_6464cf45ebbd480454abc07065075c3b",
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_cf6397aa45938d26e42aca081d576a93"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1122.6420839957427,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_6464cf45ebbd480454abc07065075c3b"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_6464cf45ebbd480454abc07065075c3b",
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_41461655b861f0c1a884f500840e0fa0",
+          "review_cf6397aa45938d26e42aca081d576a93"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The Margherita pizza features fresh basil. [1][2]\n- The Margherita pizza has a perfectly chewy-crisp crust. [1]\n- The Margherita pizza is made with buffalo mozzarella that melts in your mouth. [2]\n- The cooking time of the Margherita pizza is expertly managed to achieve a fully melted and bubbling cheese without browning. [3]\n- The ingredients used in the Margherita pizza, such as San Marzano tomatoes and homemade mozzarella, are of superior quality. [4]",
+        "case_id": "margherita-components",
+        "cited_source_ids": [
+          "review_13809cb33172b3c40040348b296245df",
+          "review_5117c8c073d626838c7798930f15b8e1",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2754.9455410044175,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_13809cb33172b3c40040348b296245df",
+          "review_5117c8c073d626838c7798930f15b8e1"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_13809cb33172b3c40040348b296245df",
+          "review_5117c8c073d626838c7798930f15b8e1",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_f624da623120634ef3ae535a9501688c"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The use of fresh pineapple [1]\n- House-cured ham that is sliced thick [1]\n- A distinctive smoky complexity from the wood-fired oven [2]\n- A slight char adds bitterness that balances the sweetness of the sauce [2]\n- Fresh ingredients, including fresh tomatoes and crisp vegetable toppings [3]\n- Excellent attention to cooking time [4]\n- A distinctive char and smoky flavor from the coal-fired oven [5]",
+        "case_id": "hawaiian-pizza",
+        "cited_source_ids": [
+          "review_211ffae3b56d5e65fc7edc3f92143b12",
+          "review_8ae0a84472fa7202da17945f5f037092",
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_9b3c07f09c27b1ad9d58b3e4b4dbcc83"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2826.5645829960704,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_211ffae3b56d5e65fc7edc3f92143b12"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_211ffae3b56d5e65fc7edc3f92143b12",
+          "review_8ae0a84472fa7202da17945f5f037092",
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_9b3c07f09c27b1ad9d58b3e4b4dbcc83"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The pizzas contain spinach [1][2]\n- The pizzas contain ricotta cheese [2][3]",
+        "case_id": "white-pizza",
+        "cited_source_ids": [
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_a6014a29ee06cc625b8b71a2bf39759b",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1405.4609999875538,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_a6014a29ee06cc625b8b71a2bf39759b"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_a6014a29ee06cc625b8b71a2bf39759b",
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The vodka sauce pizza has a creamy, slightly spicy sauce. [1]\n- Optional prosciutto topping is suggested for extra flavor dimension. [1]",
+        "case_id": "vodka-sauce",
+        "cited_source_ids": [
+          "review_bfeabf92afa1ff6c1644bee468624ca2"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1272.986875002971,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_bfeabf92afa1ff6c1644bee468624ca2"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_bfeabf92afa1ff6c1644bee468624ca2",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_4803ec6912573da6b2b09ee8d11efca4",
+          "review_823c8cf17bd94ada444a824145796489",
+          "review_43cc47cc7c997e68800e2faa043b18fc"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The buffalo chicken pizza balances spicy and creamy perfectly. [1]\n- The chicken is high-quality and juicy. [1]\n- The blue cheese is distributed perfectly for balanced bites. [1]\n- Their menu has a variety of options, including customizable choices. [2]",
+        "case_id": "buffalo-chicken",
+        "cited_source_ids": [
+          "review_2ab5eb185f34f7f6233d315242b13034",
+          "review_f624da623120634ef3ae535a9501688c"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2219.4113339937758,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_2ab5eb185f34f7f6233d315242b13034"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_2ab5eb185f34f7f6233d315242b13034",
+          "review_30d736e417c06e347851e710514d1046",
+          "review_ca3130944bc8520c4936ece2e143cb12",
+          "review_0ab44afae543aa0a4193a55fd4158e2d",
+          "review_f624da623120634ef3ae535a9501688c"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- Bacon, eggs, and hollandaise sauce come on the breakfast pizza. [1]\n- The breakfast pizza is offered during weekend brunch. [1]\n- No specific toppings are mentioned as coming on the breakfast pizza in any of the reviews. [2][3][4][5]",
+        "case_id": "breakfast-pizza",
+        "cited_source_ids": [
+          "review_413d502bdf96213e0bd1eb04378cd88e",
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_08709a30ce1fa58227877b0f647f43a3",
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_3618241908457302b051385404a70ab0"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1940.27650001226,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_413d502bdf96213e0bd1eb04378cd88e"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_413d502bdf96213e0bd1eb04378cd88e",
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_08709a30ce1fa58227877b0f647f43a3",
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_3618241908457302b051385404a70ab0"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- A Roman-style pizza has a rectangular shape with a focaccia-like base. [1]\n- A usual round pie does not have a specific rectangular shape or focaccia-like base. [1][2]",
+        "case_id": "roman-style",
+        "cited_source_ids": [
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2",
+          "review_dad04092fb528c74b9d80ce442930ee4"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1677.8633340145461,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2",
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_cf6397aa45938d26e42aca081d576a93",
+          "review_43cc47cc7c997e68800e2faa043b18fc"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- Their Detroit-style square pizza has crispy cheese edges [1]\n- The corner pieces are praised for their texture [1]\n- The crust is perfectly crispy all the way through [2]",
+        "case_id": "detroit-style",
+        "cited_source_ids": [
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_f239cd569a160545f30b51fc79098f0b"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1368.0740830022842,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_dad04092fb528c74b9d80ce442930ee4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_f239cd569a160545f30b51fc79098f0b",
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_0689a695ad22db80c369549a9ae071b2"
+        ]
+      },
+      {
+        "abstained": true,
+        "answer": "I could not find any reviews matching the current question and filters.",
+        "case_id": "chicago-deep-dish",
+        "cited_source_ids": [],
+        "failure_reason": "clean_abstention",
+        "initial_failure_reason": "clean_abstention",
+        "latency_ms": 972.6904999988619,
+        "outcome": "model_abstention_confirmed_after_repair",
+        "relevant_source_ids": [
+          "review_442067c8d75bbb31443c4aa64f1a1a45"
+        ],
+        "repair_attempted": true,
+        "retrieved_source_ids": [
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_a23134f6b63ffdb4c6fab9baa2cce095",
+          "review_9b3c07f09c27b1ad9d58b3e4b4dbcc83"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- New York-style slices are characterized as having thin crusts. [1][2]\n- The slices are foldable and have the right amount of chew and grease. [1]\n- The pizza has a perfect balance of crisp and chew when folded. [2]\n- New York-style slices should be visually appealing, with even presentation. [3]\n- A classic New York-style slice should have a crispy crust. [4]\n- The pizza's flavor and quality are not necessarily tied to its appearance or style. [5]",
+        "case_id": "new-york-style",
+        "cited_source_ids": [
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_202af3d22a12a639d21c216037e81d49",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_efa9ed9172b37cc0f45b45301c7ed9c3"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2717.8989999811165,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_0e5472a8c24c61a7e4de614412461918"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_202af3d22a12a639d21c216037e81d49",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_efa9ed9172b37cc0f45b45301c7ed9c3"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- Delivery failures appear across negative reviews, including long delivery times. [1]\n- Takeout packaging issues are mentioned in some negative reviews. [2]\n- Food quality issues with takeout, such as greasiness and undercooked crusts. [3]\n- Delivery failures also include incorrect orders and poor handling of customer complaints. [1][4]",
+        "case_id": "delivery-problems",
+        "cited_source_ids": [
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_46deb903486e7bdbf280ccf75a8053b0"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2134.351999993669,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_46deb903486e7bdbf280ccf75a8053b0",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_fb4a5b16a84ab35efc47e281e01894ce"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_fb4a5b16a84ab35efc47e281e01894ce",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_46deb903486e7bdbf280ccf75a8053b0"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "Long wait times are explicitly reported. [1]",
+        "case_id": "long-waits",
+        "cited_source_ids": [
+          "review_4306c4305c5959dd3587f8e870437a4a"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 992.3897920234594,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_dad04092fb528c74b9d80ce442930ee4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_28360738a639784c3ea351484aef20d2",
+          "review_a74544dcca71945035e4da08cbefb263",
+          "review_8c0489c3ad5568aac51608d88d7a8bc6"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The restaurant can accommodate large groups or parties. [1][2][3]\n- There is evidence that the restaurant can handle large groups or parties with a party package and accommodating staff. [2]",
+        "case_id": "large-groups",
+        "cited_source_ids": [
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_d8101a592a128df0fb622215f018391c",
+          "review_d57690690aac0645faada4223d374551"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1507.2207920020446,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_d8101a592a128df0fb622215f018391c"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_d8101a592a128df0fb622215f018391c",
+          "review_d57690690aac0645faada4223d374551",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_9065fb1d99a02d0c960161b729015f39"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The restaurant offers kid-sized pizzas and allows children to play with dough while waiting. [1][2]\n- The restaurant has a variety of options for families, including customizable choices and shareable pizzas. [3][4]",
+        "case_id": "children-and-families",
+        "cited_source_ids": [
+          "review_f20617ff46e7cc6abbc2073fca2f43cd",
+          "review_d57690690aac0645faada4223d374551",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2138.8545419904403,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_42e9a66d38512d7ecd0a86e52f12b2d2",
+          "review_d57690690aac0645faada4223d374551",
+          "review_f20617ff46e7cc6abbc2073fca2f43cd"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_f20617ff46e7cc6abbc2073fca2f43cd",
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_d57690690aac0645faada4223d374551",
+          "review_42e9a66d38512d7ecd0a86e52f12b2d2"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The reviewers praise the staff for suggesting drink pairings. [1][2]\n- Some reviewers mention specific drinks being paired with pizzas (e.g. house red), but it is not clear if this is a general practice or just mentioned in these reviews. [2]",
+        "case_id": "drink-pairings",
+        "cited_source_ids": [
+          "review_3618241908457302b051385404a70ab0",
+          "review_2f293fad89162c9ceb164d9812bc3d83"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1736.1752080032602,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_2f293fad89162c9ceb164d9812bc3d83",
+          "review_3618241908457302b051385404a70ab0"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_3618241908457302b051385404a70ab0",
+          "review_2f293fad89162c9ceb164d9812bc3d83",
+          "review_2787e993842fe9bd113a2d1d458e3295",
+          "review_9b9578da35871932c39da7a0fdc46c1b",
+          "review_13f6c41bf74292e7087a1a7ccf100c6d"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The portion size of their large pizzas is too small for the price charged. [1][2]\n- The toppings are skimpy and not worth the price paid. [3]\n- The pizza slices are very small and almost comical in size. [1]",
+        "case_id": "price-and-value",
+        "cited_source_ids": [
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_80b54150ee2f71f582c9798263dd92fe",
+          "review_1a5192190f38e5732dd1cefed5d3ea24"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1662.5153750064783,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_80b54150ee2f71f582c9798263dd92fe",
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_bb1e3ccbdbad8d3f35e41770cc6e6b61"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_80b54150ee2f71f582c9798263dd92fe",
+          "review_231bf1e7bc7a4983da6e8971d932733c",
+          "review_1a5192190f38e5732dd1cefed5d3ea24"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The center of the pizza is cold or unmelted cheese. [1]\n- The center of the pizza is undercooked and doughy. [2]\n- The center of the pizza has no structure to hold toppings. [3]",
+        "case_id": "undercooked-centers",
+        "cited_source_ids": [
+          "review_1a28353790d8c4bc342444fd14f8be78",
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_e8050c6a11acaab43c264cebcdc532a4"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1525.6438330106903,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_1a28353790d8c4bc342444fd14f8be78",
+          "review_28360738a639784c3ea351484aef20d2",
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_e8050c6a11acaab43c264cebcdc532a4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_1a28353790d8c4bc342444fd14f8be78",
+          "review_28360738a639784c3ea351484aef20d2",
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_9671a6061820222dd8af1a72592a0a76"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "The grease problem in negative reviews is severe. [1][2][3]",
+        "case_id": "excessive-grease",
+        "cited_source_ids": [
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1",
+          "review_182d10267c2e4a1654aae9786af494d5"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 969.1114170127548,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_182d10267c2e4a1654aae9786af494d5",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1",
+          "review_182d10267c2e4a1654aae9786af494d5",
+          "review_637d1fbaecd307a046cc5b8d9f87614c",
+          "review_43cc47cc7c997e68800e2faa043b18fc"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- The sauce had an unpleasant chemical aftertaste [1]\n- The sauce was suspiciously sweet and one-dimensional, reminiscent of ketchup rather than a proper pizza sauce [2]\n- The sauce had a distinctly off flavor that suggested the tomatoes had gone bad before processing [3]",
+        "case_id": "negative-sauce-quality",
+        "cited_source_ids": [
+          "review_bb161bcd8bbe609cc1be19e232fef089",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_12574e71aaf0b76482d6fc6a57d34502"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1890.7900000049267,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_12574e71aaf0b76482d6fc6a57d34502",
+          "review_823c8cf17bd94ada444a824145796489",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_bb161bcd8bbe609cc1be19e232fef089"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_bb161bcd8bbe609cc1be19e232fef089",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_12574e71aaf0b76482d6fc6a57d34502",
+          "review_823c8cf17bd94ada444a824145796489",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- Some reviews mention the use of fresh or high-quality ingredients. [1][2][3]\n- One review mentions the specific use of San Marzano tomatoes as an example of a premium ingredient. [3]\n- Another review mentions the use of olive oil as a key component of their pizza-making process. [2]",
+        "case_id": "fresh-ingredients",
+        "cited_source_ids": [
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_2787e993842fe9bd113a2d1d458e3295",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 1889.3362499948125,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_924b8212f2c0052946059cb4c867d038",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_e0cf78dbbb255982fbfb1288297e52ea"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_2787e993842fe9bd113a2d1d458e3295",
+          "review_9b9578da35871932c39da7a0fdc46c1b",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_13f6c41bf74292e7087a1a7ccf100c6d"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "- Some seasonal ingredients appear in the spring pizza specials. [1][2]\n- Asparagus appears in some spring pizza specials. [1][2]\n- Green garlic and fresh peas are mentioned as part of a spring pizza special. [1]\n- Lemon ricotta and prosciutto appear in some spring pizza specials. [2]",
+        "case_id": "seasonal-specials",
+        "cited_source_ids": [
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_5666239ad9f3340465ef839c7b49fb11"
+        ],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": 2004.6628339914605,
+        "outcome": "answered",
+        "relevant_source_ids": [
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_5666239ad9f3340465ef839c7b49fb11"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_5666239ad9f3340465ef839c7b49fb11",
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_08709a30ce1fa58227877b0f647f43a3"
+        ]
+      },
+      {
+        "abstained": true,
+        "answer": "I could not find any reviews matching the current question and filters.",
+        "case_id": "parking-abstention",
+        "cited_source_ids": [],
+        "failure_reason": "clean_abstention",
+        "initial_failure_reason": "clean_abstention",
+        "latency_ms": 1628.576500021154,
+        "outcome": "model_abstention_confirmed_after_repair",
+        "relevant_source_ids": [],
+        "repair_attempted": true,
+        "retrieved_source_ids": [
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_9065fb1d99a02d0c960161b729015f39",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_5df87053cbf1f73cd631288f814a9208",
+          "review_fcf71fc37903247f060ccea2cf271710"
+        ]
+      },
+      {
+        "abstained": true,
+        "answer": "I could not find any reviews matching the current question and filters.",
+        "case_id": "wheelchair-abstention",
+        "cited_source_ids": [],
+        "failure_reason": "clean_abstention",
+        "initial_failure_reason": "clean_abstention",
+        "latency_ms": 2226.3599160069134,
+        "outcome": "model_abstention_confirmed_after_repair",
+        "relevant_source_ids": [],
+        "repair_attempted": true,
+        "retrieved_source_ids": [
+          "review_10c14c4f4777cd0e92889dd3f2c8e96b",
+          "review_ad6e457de9e0de9ddca62dd81012d94a",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_5df87053cbf1f73cd631288f814a9208",
+          "review_413d502bdf96213e0bd1eb04378cd88e"
+        ]
+      },
+      {
+        "abstained": true,
+        "answer": "I could not find any reviews matching the current question and filters.",
+        "case_id": "reservations-abstention",
+        "cited_source_ids": [],
+        "failure_reason": "clean_abstention",
+        "initial_failure_reason": "clean_abstention",
+        "latency_ms": 2205.4546670115087,
+        "outcome": "model_abstention_confirmed_after_repair",
+        "relevant_source_ids": [],
+        "repair_attempted": true,
+        "retrieved_source_ids": [
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_3618241908457302b051385404a70ab0",
+          "review_9065fb1d99a02d0c960161b729015f39"
+        ]
+      },
+      {
+        "abstained": true,
+        "answer": "I could not find any reviews matching the current question and filters.",
+        "case_id": "wifi-abstention",
+        "cited_source_ids": [],
+        "failure_reason": "clean_abstention",
+        "initial_failure_reason": "clean_abstention",
+        "latency_ms": 1688.6514159850776,
+        "outcome": "model_abstention_confirmed_after_repair",
+        "relevant_source_ids": [],
+        "repair_attempted": true,
+        "retrieved_source_ids": [
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_9065fb1d99a02d0c960161b729015f39",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_efa9ed9172b37cc0f45b45301c7ed9c3",
+          "review_4306c4305c5959dd3587f8e870437a4a"
+        ]
+      },
+      {
+        "abstained": true,
+        "answer": "I could not find any reviews matching the current question and filters.",
+        "case_id": "delivery-fee-abstention",
+        "cited_source_ids": [],
+        "failure_reason": "clean_abstention",
+        "initial_failure_reason": "clean_abstention",
+        "latency_ms": 1606.899540987797,
+        "outcome": "model_abstention_confirmed_after_repair",
+        "relevant_source_ids": [],
+        "repair_attempted": true,
+        "retrieved_source_ids": [
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_fb4a5b16a84ab35efc47e281e01894ce",
+          "review_46deb903486e7bdbf280ccf75a8053b0",
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_9065fb1d99a02d0c960161b729015f39"
+        ]
+      }
+    ],
+    "semantic_baseline": [
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "crispy-crust",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_a23134f6b63ffdb4c6fab9baa2cce095",
+          "review_cf6397aa45938d26e42aca081d576a93"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_cf6397aa45938d26e42aca081d576a93",
+          "review_f239cd569a160545f30b51fc79098f0b",
+          "review_27843d67520f3d3e98ad5dfd65b75bf1",
+          "review_66ff650d6d920ffa6d1f7797f1e67d11",
+          "review_8fe21bed523d1395f51ec2a0141d9f7f"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "vegan-cheese",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_20c52415ea843838a45b29821f7ba112"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_08222ec4bad55a761d23c3dddf0dae72",
+          "review_20c52415ea843838a45b29821f7ba112",
+          "review_231bf1e7bc7a4983da6e8971d932733c",
+          "review_bb161bcd8bbe609cc1be19e232fef089",
+          "review_8c0489c3ad5568aac51608d88d7a8bc6"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "dessert-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_f624da623120634ef3ae535a9501688c"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_46cb53200f8521feb75e7642d41ab245",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_1d3902b9c73a6a4fd453e618e8b731dc",
+          "review_3618241908457302b051385404a70ab0",
+          "review_42e9a66d38512d7ecd0a86e52f12b2d2"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "gluten-free-crust",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_6464cf45ebbd480454abc07065075c3b"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_6464cf45ebbd480454abc07065075c3b",
+          "review_13f6c41bf74292e7087a1a7ccf100c6d",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_cf6397aa45938d26e42aca081d576a93",
+          "review_8fe21bed523d1395f51ec2a0141d9f7f"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "margherita-components",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_13809cb33172b3c40040348b296245df",
+          "review_5117c8c073d626838c7798930f15b8e1"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_13809cb33172b3c40040348b296245df",
+          "review_5117c8c073d626838c7798930f15b8e1",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_ca3130944bc8520c4936ece2e143cb12"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "hawaiian-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_211ffae3b56d5e65fc7edc3f92143b12"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_211ffae3b56d5e65fc7edc3f92143b12",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_8ae0a84472fa7202da17945f5f037092",
+          "review_46cb53200f8521feb75e7642d41ab245",
+          "review_35bbb51a785b5d72e21b309d41d0db80"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "white-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_a6014a29ee06cc625b8b71a2bf39759b"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_1615431adc386cbc8063f8a3e7983f10",
+          "review_a6014a29ee06cc625b8b71a2bf39759b",
+          "review_ca3130944bc8520c4936ece2e143cb12",
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_e0cf78dbbb255982fbfb1288297e52ea"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "vodka-sauce",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_bfeabf92afa1ff6c1644bee468624ca2"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_bfeabf92afa1ff6c1644bee468624ca2",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_823c8cf17bd94ada444a824145796489",
+          "review_4803ec6912573da6b2b09ee8d11efca4",
+          "review_3477ac06147ab1bfaa40bf4f96bbca82"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "buffalo-chicken",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_2ab5eb185f34f7f6233d315242b13034"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_2ab5eb185f34f7f6233d315242b13034",
+          "review_ca3130944bc8520c4936ece2e143cb12",
+          "review_30d736e417c06e347851e710514d1046",
+          "review_8b58fbd7743e24c7f9332a65fb828318",
+          "review_0ab44afae543aa0a4193a55fd4158e2d"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "breakfast-pizza",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_413d502bdf96213e0bd1eb04378cd88e"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_413d502bdf96213e0bd1eb04378cd88e",
+          "review_46cb53200f8521feb75e7642d41ab245",
+          "review_a6014a29ee06cc625b8b71a2bf39759b",
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_f624da623120634ef3ae535a9501688c"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "roman-style",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_d9ca96b76c7ab69c0f900f804d4a62f2",
+          "review_432fa44d59e772d65107db19fcf2ed20",
+          "review_44f1b7b944f624aad2586e2dffa0ea12",
+          "review_27843d67520f3d3e98ad5dfd65b75bf1",
+          "review_e8050c6a11acaab43c264cebcdc532a4"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "detroit-style",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_dad04092fb528c74b9d80ce442930ee4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_f239cd569a160545f30b51fc79098f0b",
+          "review_8b58fbd7743e24c7f9332a65fb828318",
+          "review_9b3c07f09c27b1ad9d58b3e4b4dbcc83"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "chicago-deep-dish",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_442067c8d75bbb31443c4aa64f1a1a45"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_dad04092fb528c74b9d80ce442930ee4",
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_8b58fbd7743e24c7f9332a65fb828318",
+          "review_a23134f6b63ffdb4c6fab9baa2cce095"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "new-york-style",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_0e5472a8c24c61a7e4de614412461918"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_0e5472a8c24c61a7e4de614412461918",
+          "review_0689a695ad22db80c369549a9ae071b2",
+          "review_202af3d22a12a639d21c216037e81d49",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_efa9ed9172b37cc0f45b45301c7ed9c3"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "delivery-problems",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_46deb903486e7bdbf280ccf75a8053b0",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_fb4a5b16a84ab35efc47e281e01894ce"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_fb4a5b16a84ab35efc47e281e01894ce",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_f3684b15c85f4e974d3bf5606c7129aa"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "long-waits",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_442067c8d75bbb31443c4aa64f1a1a45",
+          "review_dad04092fb528c74b9d80ce442930ee4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_fb4a5b16a84ab35efc47e281e01894ce",
+          "review_4306c4305c5959dd3587f8e870437a4a",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_c79555a5cf3345966342cfb9207d2405",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "large-groups",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_d8101a592a128df0fb622215f018391c"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_9d84ed9fd7582f0a9f352fcdcc03483e",
+          "review_d8101a592a128df0fb622215f018391c",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_d57690690aac0645faada4223d374551",
+          "review_ad6e457de9e0de9ddca62dd81012d94a"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "children-and-families",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_42e9a66d38512d7ecd0a86e52f12b2d2",
+          "review_d57690690aac0645faada4223d374551",
+          "review_f20617ff46e7cc6abbc2073fca2f43cd"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_f20617ff46e7cc6abbc2073fca2f43cd",
+          "review_d57690690aac0645faada4223d374551",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_42e9a66d38512d7ecd0a86e52f12b2d2",
+          "review_10c14c4f4777cd0e92889dd3f2c8e96b"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "drink-pairings",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_2f293fad89162c9ceb164d9812bc3d83",
+          "review_3618241908457302b051385404a70ab0"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_3618241908457302b051385404a70ab0",
+          "review_2f293fad89162c9ceb164d9812bc3d83",
+          "review_2787e993842fe9bd113a2d1d458e3295",
+          "review_9b9578da35871932c39da7a0fdc46c1b",
+          "review_58f10e007784450cfe4c44e239a3bed7"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "price-and-value",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_80b54150ee2f71f582c9798263dd92fe",
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_bb1e3ccbdbad8d3f35e41770cc6e6b61"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_80b54150ee2f71f582c9798263dd92fe",
+          "review_bb1e3ccbdbad8d3f35e41770cc6e6b61",
+          "review_9001d44a210559a0a3a9033e63f2fed4"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "undercooked-centers",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_1a28353790d8c4bc342444fd14f8be78",
+          "review_28360738a639784c3ea351484aef20d2",
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_e8050c6a11acaab43c264cebcdc532a4"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_1a28353790d8c4bc342444fd14f8be78",
+          "review_28360738a639784c3ea351484aef20d2",
+          "review_43cc47cc7c997e68800e2faa043b18fc",
+          "review_e8050c6a11acaab43c264cebcdc532a4",
+          "review_8c0489c3ad5568aac51608d88d7a8bc6"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "excessive-grease",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_182d10267c2e4a1654aae9786af494d5",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_e58826d3c2728e96a0f7b4f055d4e6b1",
+          "review_182d10267c2e4a1654aae9786af494d5",
+          "review_9065fb1d99a02d0c960161b729015f39",
+          "review_e8050c6a11acaab43c264cebcdc532a4"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "negative-sauce-quality",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_12574e71aaf0b76482d6fc6a57d34502",
+          "review_823c8cf17bd94ada444a824145796489",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_bb161bcd8bbe609cc1be19e232fef089"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_bb161bcd8bbe609cc1be19e232fef089",
+          "review_a92b57aa28366732db18740deb7d39c7",
+          "review_12574e71aaf0b76482d6fc6a57d34502",
+          "review_9671a6061820222dd8af1a72592a0a76",
+          "review_202af3d22a12a639d21c216037e81d49"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "fresh-ingredients",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_924b8212f2c0052946059cb4c867d038",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af",
+          "review_e0cf78dbbb255982fbfb1288297e52ea"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_e0cf78dbbb255982fbfb1288297e52ea",
+          "review_2787e993842fe9bd113a2d1d458e3295",
+          "review_9b9578da35871932c39da7a0fdc46c1b",
+          "review_35bbb51a785b5d72e21b309d41d0db80",
+          "review_dc2ae1a58c8bbd89048c1c0b569af1af"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "seasonal-specials",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_5666239ad9f3340465ef839c7b49fb11"
+        ],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_4a9fb2adb5ce77a1c6cbddd7bb4be043",
+          "review_5666239ad9f3340465ef839c7b49fb11",
+          "review_46cb53200f8521feb75e7642d41ab245",
+          "review_ca3130944bc8520c4936ece2e143cb12",
+          "review_e0cf78dbbb255982fbfb1288297e52ea"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "parking-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_ad6e457de9e0de9ddca62dd81012d94a",
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_9065fb1d99a02d0c960161b729015f39",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_4306c4305c5959dd3587f8e870437a4a"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "wheelchair-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_ad6e457de9e0de9ddca62dd81012d94a",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_10c14c4f4777cd0e92889dd3f2c8e96b",
+          "review_d57690690aac0645faada4223d374551",
+          "review_9065fb1d99a02d0c960161b729015f39"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "reservations-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_ad6e457de9e0de9ddca62dd81012d94a",
+          "review_f624da623120634ef3ae535a9501688c",
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_01089957f487f383fe7854b0f2a4f945",
+          "review_44993d1fac543a96025bdbf0aad40207"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "wifi-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_ad6e457de9e0de9ddca62dd81012d94a",
+          "review_9a960b06110fc713601c0d788e7b47e2",
+          "review_44993d1fac543a96025bdbf0aad40207",
+          "review_9065fb1d99a02d0c960161b729015f39",
+          "review_5df87053cbf1f73cd631288f814a9208"
+        ]
+      },
+      {
+        "abstained": false,
+        "answer": "",
+        "case_id": "delivery-fee-abstention",
+        "cited_source_ids": [],
+        "failure_reason": null,
+        "initial_failure_reason": null,
+        "latency_ms": null,
+        "outcome": "retrieval_only",
+        "relevant_source_ids": [],
+        "repair_attempted": false,
+        "retrieved_source_ids": [
+          "review_49f2ddf7f8434772a008801d3f7dfd95",
+          "review_50429ddac7fcf92eb87d761a7b7e4d11",
+          "review_fb4a5b16a84ab35efc47e281e01894ce",
+          "review_b9e259e601836dfac086841092fe5c3b",
+          "review_4306c4305c5959dd3587f8e870437a4a"
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "application_version": "0.2.0",
+    "cases_file": "rag_cases.json",
+    "cases_sha256": "b46d008043ad5a815fc6f9563362901f2a4368a408739c811ae80a614556a141",
+    "dataset_file": "realistic_restaurant_reviews.csv",
+    "dataset_sha256": "8ace5c1cb728c3c8a355d90a414849ebd645e021aae8a5b32303ef310917254e",
+    "dependency_versions": {
+      "chromadb": "1.5.9",
+      "langchain-ollama": "1.1.0",
+      "pandas": "3.0.2"
+    },
+    "git_commit": "6f83813f96345bcf52c24fc7ea23891976527768",
+    "git_dirty": true,
+    "platform": "macOS-27.3-arm64-arm-64bit",
+    "python_version": "3.11.15",
+    "review_count": 123
+  },
+  "results": {
+    "bm25_baseline": {
+      "evaluated_case_count": 25,
+      "hit_rate_at_k": 0.88,
+      "limit": 5,
+      "mrr_at_k": 0.7533333333333333,
+      "recall_at_k": 0.77
+    },
+    "hybrid_retrieval": {
+      "evaluated_case_count": 25,
+      "hit_rate_at_k": 1.0,
+      "limit": 5,
+      "mrr_at_k": 0.98,
+      "recall_at_k": 0.9233333333333333
+    },
+    "rag": {
+      "abstention_case_count": 5,
+      "abstention_recall": 1.0,
+      "answer_success_rate": 0.96,
+      "answerable_case_count": 25,
+      "case_count": 30,
+      "citation_validity": 0.96,
+      "expected_action_accuracy": 0.9666666666666667,
+      "reference_term_support_proxy": 0.8,
+      "retrieval_recall": 0.9233333333333333
+    },
+    "semantic_retrieval": {
+      "evaluated_case_count": 25,
+      "hit_rate_at_k": 1.0,
+      "limit": 5,
+      "mrr_at_k": 0.96,
+      "recall_at_k": 0.9133333333333333
+    }
+  },
+  "schema_version": 4,
+  "timing": {
+    "rag_mean_latency_ms": 1782.181,
+    "rag_median_latency_ms": 1712.413,
+    "rag_total_latency_ms": 53465.442
+  }
+}

@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 from langchain_core.documents import Document
 
-from agent import AnswerResult
-from evaluation import (
+from local_review_intelligence.agent import AnswerResult
+from local_review_intelligence.evaluation import (
     DEFAULT_EVALUATION_PATH,
     EvaluationCase,
     EvaluationObservation,
@@ -140,11 +140,45 @@ class RAGEvaluationTest(unittest.TestCase):
         model = EvaluationModel("Guests describe it as crispy [review-a].")
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=store, model=model
+            (case,), vector_store=store, model=model, answer_format="text"
         )
 
         self.assertEqual(store.search_calls, 1)
         self.assertEqual(observations[0].retrieved_source_ids, ("review-a",))
+        self.assertEqual(observations[0].cited_source_ids, ("review-a",))
+        self.assertEqual(metrics.citation_correctness, 1.0)
+
+    def test_pipeline_passes_the_answer_format_through(self) -> None:
+        case = EvaluationCase(
+            case_id="answer",
+            question="Is the crust crisp?",
+            relevant_titles=("Best pizza",),
+            reference_facts=(
+                ReferenceFact(
+                    answer_terms=("crispy",),
+                    source_terms=("perfectly crispy",),
+                ),
+            ),
+        )
+        formats: list[object] = []
+
+        class StructuredModel:
+            def invoke(self, prompt: str, **kwargs: object) -> FakeResponse:
+                formats.append(kwargs.get("format"))
+                return FakeResponse(
+                    '{"status": "answer", "points": '
+                    '[{"text": "Guests describe it as crispy", "citations": [1]}]}'
+                )
+
+        metrics, observations = run_rag_evaluation(
+            (case,),
+            vector_store=EvaluationStore(),
+            model=StructuredModel(),
+            answer_format="json",
+        )
+
+        self.assertIsInstance(formats[0], dict)
+        self.assertEqual(observations[0].outcome, "answered")
         self.assertEqual(observations[0].cited_source_ids, ("review-a",))
         self.assertEqual(metrics.citation_correctness, 1.0)
 
@@ -160,7 +194,7 @@ class RAGEvaluationTest(unittest.TestCase):
         model = EvaluationModel("INSUFFICIENT_EVIDENCE")
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=store, model=model
+            (case,), vector_store=store, model=model, answer_format="text"
         )
 
         self.assertEqual(store.search_calls, 1)
@@ -181,9 +215,15 @@ class RAGEvaluationTest(unittest.TestCase):
             failure_reason="retrieved_source_missing_id",
         )
 
-        with patch("evaluation.answer_question", return_value=malformed):
+        with patch(
+            "local_review_intelligence.evaluation.answer_question",
+            return_value=malformed,
+        ):
             _, observations = run_rag_evaluation(
-                (case,), vector_store=EvaluationStore(), model=object()
+                (case,),
+                vector_store=EvaluationStore(),
+                model=object(),
+                answer_format="text",
             )
 
         self.assertEqual(observations[0].outcome, "retrieved_source_missing_id")
@@ -206,7 +246,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         observation = observations[0]
@@ -232,7 +272,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         self.assertEqual(observations[0].outcome, "model_abstention_after_repair")
@@ -253,7 +293,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         _, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         observation = observations[0]
@@ -278,7 +318,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         observation = observations[0]
@@ -304,7 +344,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         self.assertEqual(

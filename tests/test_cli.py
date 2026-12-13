@@ -8,14 +8,14 @@ from unittest.mock import patch
 
 from httpx import HTTPError
 
-from evaluation import (
+from local_review_intelligence.cli import _safe_endpoint, build_parser, main, run
+from local_review_intelligence.evaluation import (
     EvaluationCase,
     EvaluationMetrics,
     EvaluationObservation,
     RetrievalMetrics,
 )
-from main import _safe_endpoint, build_parser, main, run
-from ollama_health import OllamaHealth
+from local_review_intelligence.ollama_health import OllamaHealth
 
 
 class EvaluationCLIReportTest(unittest.TestCase):
@@ -29,6 +29,30 @@ class EvaluationCLIReportTest(unittest.TestCase):
 
         opted_in = build_parser().parse_args(["evaluate", "--include-raw-responses"])
         self.assertTrue(opted_in.include_raw_responses)
+
+    def test_answer_format_defaults_to_json_and_accepts_text(self) -> None:
+        for command in (["evaluate"], ["ask", "Is the crust crisp?"], ["chat"]):
+            with self.subTest(command=command[0]):
+                self.assertEqual(
+                    build_parser().parse_args(command).answer_format, "json"
+                )
+                text = build_parser().parse_args([*command, "--answer-format", "text"])
+                self.assertEqual(text.answer_format, "text")
+        with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+            build_parser().parse_args(["evaluate", "--answer-format", "yaml"])
+
+    def test_retrieval_mode_defaults_to_hybrid_and_accepts_semantic(self) -> None:
+        for command in (["evaluate"], ["ask", "Is the crust crisp?"], ["chat"]):
+            with self.subTest(command=command[0]):
+                self.assertEqual(
+                    build_parser().parse_args(command).retrieval_mode, "hybrid"
+                )
+                semantic = build_parser().parse_args(
+                    [*command, "--retrieval-mode", "semantic"]
+                )
+                self.assertEqual(semantic.retrieval_mode, "semantic")
+        with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+            build_parser().parse_args(["evaluate", "--retrieval-mode", "yaml"])
 
     def test_safe_endpoint_removes_credentials_query_and_fragment(self) -> None:
         endpoint = _safe_endpoint(
@@ -74,20 +98,36 @@ class EvaluationCLIReportTest(unittest.TestCase):
                 ]
             )
             with (
-                patch("main.load_reviews", return_value=[object()]),
-                patch("main._health_for_arguments", return_value=health),
-                patch("main._create_runtime", return_value=(object(), object())),
-                patch("main.load_evaluation_cases", return_value=(case,)),
                 patch(
-                    "main.run_rag_evaluation",
+                    "local_review_intelligence.cli.load_reviews",
+                    return_value=[object()],
+                ),
+                patch(
+                    "local_review_intelligence.cli._health_for_arguments",
+                    return_value=health,
+                ),
+                patch(
+                    "local_review_intelligence.cli._create_runtime",
+                    return_value=(object(), object()),
+                ),
+                patch(
+                    "local_review_intelligence.cli.load_evaluation_cases",
+                    return_value=(case,),
+                ),
+                patch(
+                    "local_review_intelligence.cli.run_rag_evaluation",
                     return_value=(rag_metrics, (observation,)),
                 ),
                 patch(
-                    "main.run_bm25_baseline",
+                    "local_review_intelligence.cli.run_bm25_baseline",
                     return_value=(retrieval_metrics, (observation,)),
                 ),
                 patch(
-                    "main.model_metadata",
+                    "local_review_intelligence.cli.run_retrieval_baseline",
+                    return_value=(retrieval_metrics, (observation,)),
+                ),
+                patch(
+                    "local_review_intelligence.cli.model_metadata",
                     return_value={
                         "chat": {
                             "resolved_name": "chat:latest",
@@ -103,7 +143,10 @@ class EvaluationCLIReportTest(unittest.TestCase):
                         },
                     },
                 ),
-                patch("main.ollama_version", return_value="0.32.5"),
+                patch(
+                    "local_review_intelligence.cli.ollama_version",
+                    return_value="0.32.5",
+                ),
             ):
                 exit_code = run(arguments)
                 opted_in_dir = Path(directory) / "evaluation-with-raw"
@@ -147,6 +190,14 @@ class EvaluationCLIReportTest(unittest.TestCase):
             "private repair text",
         )
         self.assertIn("Retrieval comparison", markdown)
+        self.assertEqual(payload["configuration"]["answer_format"], "json")
+        self.assertEqual(payload["configuration"]["retrieval_mode"], "hybrid")
+        self.assertEqual(payload["results"]["hybrid_retrieval"]["recall_at_k"], 1.0)
+        self.assertEqual(payload["schema_version"], 4)
+        self.assertIn("Hybrid (semantic + BM25)", markdown)
+        self.assertIn("first_attempt_answer_count", payload["diagnostics"])
+        self.assertIn("Answer format: `json`", markdown)
+        self.assertIn("Answered on the first attempt:", markdown)
 
     def test_evaluate_reports_late_ollama_provenance_failures(self) -> None:
         case = EvaluationCase(
@@ -183,22 +234,43 @@ class EvaluationCLIReportTest(unittest.TestCase):
                 stdout = StringIO()
                 patches = {
                     "ollama_version": patch(
-                        "main.ollama_version", return_value="0.32.5"
+                        "local_review_intelligence.cli.ollama_version",
+                        return_value="0.32.5",
                     ),
-                    "model_metadata": patch("main.model_metadata", return_value={}),
+                    "model_metadata": patch(
+                        "local_review_intelligence.cli.model_metadata", return_value={}
+                    ),
                 }
-                patches[target] = patch(f"main.{target}", side_effect=error)
+                patches[target] = patch(
+                    f"local_review_intelligence.cli.{target}", side_effect=error
+                )
                 with (
-                    patch("main.load_reviews", return_value=[object()]),
-                    patch("main._health_for_arguments", return_value=health),
-                    patch("main._create_runtime", return_value=(object(), object())),
-                    patch("main.load_evaluation_cases", return_value=(case,)),
                     patch(
-                        "main.run_rag_evaluation",
+                        "local_review_intelligence.cli.load_reviews",
+                        return_value=[object()],
+                    ),
+                    patch(
+                        "local_review_intelligence.cli._health_for_arguments",
+                        return_value=health,
+                    ),
+                    patch(
+                        "local_review_intelligence.cli._create_runtime",
+                        return_value=(object(), object()),
+                    ),
+                    patch(
+                        "local_review_intelligence.cli.load_evaluation_cases",
+                        return_value=(case,),
+                    ),
+                    patch(
+                        "local_review_intelligence.cli.run_rag_evaluation",
                         return_value=(rag_metrics, (observation,)),
                     ),
                     patch(
-                        "main.run_bm25_baseline",
+                        "local_review_intelligence.cli.run_bm25_baseline",
+                        return_value=(retrieval_metrics, (observation,)),
+                    ),
+                    patch(
+                        "local_review_intelligence.cli.run_retrieval_baseline",
                         return_value=(retrieval_metrics, (observation,)),
                     ),
                     patches["ollama_version"],

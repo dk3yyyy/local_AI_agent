@@ -1,8 +1,6 @@
 import csv
 import json
-import math
 import re
-import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -13,10 +11,16 @@ from statistics import median
 from time import perf_counter
 from typing import Any
 
-from agent import answer_question
+from local_review_intelligence.agent import DEFAULT_ANSWER_FORMAT, answer_question
+from local_review_intelligence.vector import (
+    DEFAULT_RETRIEVAL_MODE,
+    RETRIEVAL_MODES,
+    BM25Retriever,
+    search_reviews,
+)
 
 DEFAULT_EVALUATION_PATH = Path(
-    str(files("local_ai_agent.data").joinpath("rag_cases.json"))
+    str(files("local_review_intelligence.data").joinpath("rag_cases.json"))
 )
 
 
@@ -114,85 +118,6 @@ class RetrievalMetrics:
             "evaluated_case_count": self.evaluated_case_count,
             "limit": self.limit,
         }
-
-
-_TOKEN_PATTERN = re.compile(r"(?u)\b[^\W_]{2,}\b")
-
-
-def _tokens(text: str) -> tuple[str, ...]:
-    normalized = unicodedata.normalize("NFKC", text).casefold()
-    return tuple(_TOKEN_PATTERN.findall(normalized))
-
-
-class BM25Retriever:
-    """Small deterministic BM25 keyword baseline for retrieval comparison."""
-
-    def __init__(
-        self,
-        documents: Sequence[Any],
-        *,
-        k1: float = 1.5,
-        b: float = 0.75,
-    ) -> None:
-        if not documents:
-            raise ValueError("BM25 requires at least one document")
-        self._k1 = k1
-        self._b = b
-        self._source_ids = tuple(_source_id(document) for document in documents)
-        if any(not source_id for source_id in self._source_ids):
-            raise ValueError("every BM25 document requires a source ID")
-        if len(set(self._source_ids)) != len(self._source_ids):
-            raise ValueError("BM25 document source IDs must be unique")
-        self._term_frequencies = tuple(
-            Counter(_tokens(str(document.page_content))) for document in documents
-        )
-        self._document_lengths = tuple(
-            sum(frequencies.values()) for frequencies in self._term_frequencies
-        )
-        self._average_document_length = sum(self._document_lengths) / len(
-            self._document_lengths
-        )
-        self._document_frequencies = Counter(
-            term for frequencies in self._term_frequencies for term in frequencies
-        )
-
-    def search(self, query: str, *, limit: int = 5) -> tuple[str, ...]:
-        if limit < 1:
-            raise ValueError("limit must be at least 1")
-        query_terms = set(_tokens(query))
-        document_count = len(self._source_ids)
-        scored: list[tuple[float, str]] = []
-        for source_id, frequencies, document_length in zip(
-            self._source_ids,
-            self._term_frequencies,
-            self._document_lengths,
-            strict=True,
-        ):
-            score = 0.0
-            for term in query_terms:
-                frequency = frequencies.get(term, 0)
-                if not frequency:
-                    continue
-                document_frequency = self._document_frequencies[term]
-                inverse_document_frequency = math.log(
-                    1
-                    + (document_count - document_frequency + 0.5)
-                    / (document_frequency + 0.5)
-                )
-                length_normalization = self._k1 * (
-                    1
-                    - self._b
-                    + self._b
-                    * document_length
-                    / max(self._average_document_length, 1.0)
-                )
-                score += inverse_document_frequency * (
-                    frequency * (self._k1 + 1) / (frequency + length_normalization)
-                )
-            if score > 0:
-                scored.append((score, source_id))
-        scored.sort(key=lambda item: (-item[0], item[1]))
-        return tuple(source_id for _, source_id in scored[:limit])
 
 
 def load_evaluation_cases(
@@ -451,6 +376,8 @@ def run_rag_evaluation(
     vector_store: Any,
     model: Any,
     limit: int = 5,
+    answer_format: str = DEFAULT_ANSWER_FORMAT,
+    retrieval_mode: str = DEFAULT_RETRIEVAL_MODE,
 ) -> tuple[EvaluationMetrics, tuple[EvaluationObservation, ...]]:
     collection = vector_store.get(include=["metadatas"])
     available_source_ids = {str(source_id) for source_id in collection["ids"]}
@@ -475,6 +402,8 @@ def run_rag_evaluation(
             vector_store=vector_store,
             model=model,
             limit=limit,
+            answer_format=answer_format,
+            retrieval_mode=retrieval_mode,
         )
         latency_ms = (perf_counter() - started) * 1000
         if result.failure_reason == "retrieved_source_missing_id":
@@ -530,12 +459,16 @@ def run_rag_evaluation(
     return score_evaluation(cases, materialized), materialized
 
 
-def run_bm25_baseline(
+def run_retrieval_baseline(
     cases: tuple[EvaluationCase, ...],
     *,
     vector_store: Any,
     limit: int = 5,
+    retrieval_mode: str = "bm25",
 ) -> tuple[RetrievalMetrics, tuple[EvaluationObservation, ...]]:
+    """Retrieval-only rankings for one mode, without invoking the chat model."""
+    if retrieval_mode not in RETRIEVAL_MODES:
+        raise ValueError(f"retrieval_mode must be one of {', '.join(RETRIEVAL_MODES)}")
     collection = vector_store.get(include=["metadatas", "documents"])
     documents = tuple(
         _document_from_collection(source_id, metadata, content)
@@ -548,7 +481,21 @@ def run_bm25_baseline(
     )
     title_to_ids = _title_to_source_ids(documents)
     available_source_ids = {_source_id(document) for document in documents}
-    retriever = BM25Retriever(documents)
+    retriever = BM25Retriever(documents) if retrieval_mode == "bm25" else None
+
+    def retrieved_ids(question: str) -> tuple[str, ...]:
+        if retriever is not None:
+            return retriever.search(question, limit=limit)
+        return tuple(
+            _source_id(match.document)
+            for match in search_reviews(
+                vector_store,
+                question,
+                limit=limit,
+                retrieval_mode=retrieval_mode,
+            )
+        )
+
     observations = tuple(
         EvaluationObservation(
             case_id=case.case_id,
@@ -557,7 +504,7 @@ def run_bm25_baseline(
                 title_to_ids,
                 available_source_ids=available_source_ids,
             ),
-            retrieved_source_ids=retriever.search(case.question, limit=limit),
+            retrieved_source_ids=retrieved_ids(case.question),
             cited_source_ids=(),
             cited_text="",
             answer="",
@@ -569,6 +516,17 @@ def run_bm25_baseline(
     return (
         retrieval_metrics_from_observations(cases, observations, limit=limit),
         observations,
+    )
+
+
+def run_bm25_baseline(
+    cases: tuple[EvaluationCase, ...],
+    *,
+    vector_store: Any,
+    limit: int = 5,
+) -> tuple[RetrievalMetrics, tuple[EvaluationObservation, ...]]:
+    return run_retrieval_baseline(
+        cases, vector_store=vector_store, limit=limit, retrieval_mode="bm25"
     )
 
 
@@ -648,6 +606,9 @@ def build_evaluation_report(
     configuration: Mapping[str, Any],
     provenance: Mapping[str, Any],
     baseline_observations: tuple[EvaluationObservation, ...] = (),
+    hybrid_metrics: Mapping[str, Any] | RetrievalMetrics | None = None,
+    semantic_observations: tuple[EvaluationObservation, ...] = (),
+    hybrid_observations: tuple[EvaluationObservation, ...] = (),
     generated_at: str | None = None,
     include_raw_responses: bool = False,
 ) -> dict[str, Any]:
@@ -669,8 +630,35 @@ def build_evaluation_report(
         for observation in observations
         if observation.failure_reason is not None
     )
+    results: dict[str, Any] = {
+        "semantic_retrieval": _as_mapping(semantic_metrics),
+        "bm25_baseline": _as_mapping(baseline_metrics),
+        "rag": _as_mapping(rag_metrics),
+    }
+    if hybrid_metrics is not None:
+        results["hybrid_retrieval"] = _as_mapping(hybrid_metrics)
+    serialized_observations: dict[str, Any] = {
+        "rag": [
+            _observation_as_dict(
+                observation,
+                include_raw_responses=include_raw_responses,
+            )
+            for observation in observations
+        ],
+        "bm25_baseline": [
+            _observation_as_dict(observation) for observation in baseline_observations
+        ],
+    }
+    if semantic_observations:
+        serialized_observations["semantic_baseline"] = [
+            _observation_as_dict(observation) for observation in semantic_observations
+        ]
+    if hybrid_observations:
+        serialized_observations["hybrid_retrieval"] = [
+            _observation_as_dict(observation) for observation in hybrid_observations
+        ]
     return {
-        "schema_version": 3,
+        "schema_version": 4 if hybrid_metrics is not None else 3,
         "generated_at": timestamp,
         "configuration": dict(configuration),
         "provenance": dict(provenance),
@@ -680,11 +668,7 @@ def build_evaluation_report(
             "abstention_case_count": sum(case.should_abstain for case in cases),
             "categories": dict(sorted(categories.items())),
         },
-        "results": {
-            "semantic_retrieval": _as_mapping(semantic_metrics),
-            "bm25_baseline": _as_mapping(baseline_metrics),
-            "rag": _as_mapping(rag_metrics),
-        },
+        "results": results,
         "timing": {
             "rag_total_latency_ms": round(sum(latencies), 3),
             "rag_mean_latency_ms": round(_mean(latencies), 3),
@@ -698,21 +682,10 @@ def build_evaluation_report(
                 observation.repair_attempted for observation in observations
             ),
             "repair_success_count": outcome_counts["answered_after_repair"],
+            "first_attempt_answer_count": outcome_counts["answered"],
             "raw_responses_included": include_raw_responses,
         },
-        "observations": {
-            "rag": [
-                _observation_as_dict(
-                    observation,
-                    include_raw_responses=include_raw_responses,
-                )
-                for observation in observations
-            ],
-            "bm25_baseline": [
-                _observation_as_dict(observation)
-                for observation in baseline_observations
-            ],
-        },
+        "observations": serialized_observations,
     }
 
 
@@ -746,10 +719,30 @@ def _metric(value: object) -> str:
     return f"{float(value):.3f}"
 
 
+def _first_attempt_answers(diagnostics: Mapping[str, Any]) -> object:
+    """Recorded count, or the same figure from older reports' outcome counts."""
+    if "first_attempt_answer_count" in diagnostics:
+        return diagnostics["first_attempt_answer_count"]
+    outcomes = diagnostics.get("outcomes") or {}
+    return outcomes.get("answered", "not recorded")
+
+
 def _report_markdown(report: Mapping[str, Any]) -> str:
     results = report["results"]
     semantic = results["semantic_retrieval"]
     baseline = results["bm25_baseline"]
+    hybrid = results.get("hybrid_retrieval")
+    hybrid_rows = (
+        (
+            (
+                f"| Hybrid (semantic + BM25) | {_metric(hybrid['recall_at_k'])} | "
+                f"{_metric(hybrid['hit_rate_at_k'])} | "
+                f"{_metric(hybrid['mrr_at_k'])} |"
+            ),
+        )
+        if hybrid is not None
+        else ()
+    )
     rag = results["rag"]
     evaluation_set = report["evaluation_set"]
     configuration = report["configuration"]
@@ -780,6 +773,8 @@ def _report_markdown(report: Mapping[str, Any]) -> str:
                 f"{evaluation_set['abstention_case_count']} abstention)"
             ),
             f"- Chat model: `{configuration.get('chat_model', 'unknown')}`",
+            f"- Answer format: `{configuration.get('answer_format', 'text')}`",
+            f"- Retrieval mode: `{configuration.get('retrieval_mode', 'not recorded')}`",
             f"- Embedding model: `{configuration.get('embedding_model', 'unknown')}`",
             f"- Ollama runtime: `{configuration.get('ollama_version', 'unknown')}`",
             f"- Evidence limit: **{semantic['limit']}**",
@@ -800,6 +795,7 @@ def _report_markdown(report: Mapping[str, Any]) -> str:
                 f"{_metric(baseline['hit_rate_at_k'])} | "
                 f"{_metric(baseline['mrr_at_k'])} |"
             ),
+            *hybrid_rows,
             "",
             "## Model-dependent results",
             "",
@@ -827,6 +823,10 @@ def _report_markdown(report: Mapping[str, Any]) -> str:
             ),
             f"- Repair attempts: **{diagnostics['repair_attempt_count']}**",
             f"- Successful repairs: **{diagnostics['repair_success_count']}**",
+            (
+                "- Answered on the first attempt: "
+                f"**{_first_attempt_answers(diagnostics)}**"
+            ),
             "",
             "## Timing",
             "",

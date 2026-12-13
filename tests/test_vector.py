@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 from langchain_core.documents import Document
 
-from vector import (
+from local_review_intelligence.vector import (
     DEFAULT_DATA_PATH,
     ReviewDataError,
     _documents_and_ids,
@@ -47,15 +47,48 @@ class FakeVectorStore:
     def __init__(self, results: list[tuple[Document, float]]) -> None:
         self.results = results
         self.requested_k: int | None = None
+        self.requested: list[int] = []
+        self.get_calls = 0
 
     def get(self, *, include: list[str]) -> dict[str, list[str]]:
+        self.get_calls += 1
         return {"ids": [str(index) for index in range(len(self.results))]}
 
     def similarity_search_with_score(
         self, query: str, *, k: int
     ) -> list[tuple[Document, float]]:
         self.requested_k = k
+        self.requested.append(k)
         return self.results[:k]
+
+
+def _ranked_reviews(count: int) -> list[tuple[Document, float]]:
+    return [
+        (
+            Document(
+                page_content=f"Review {index}",
+                metadata={
+                    "rating": index % 5 + 1,
+                    "date": f"2024-{index % 12 + 1:02d}-{index % 28 + 1:02d}",
+                    "sentiment": "positive" if index % 3 else "negative",
+                },
+                id=f"r{index}",
+            ),
+            index / count,
+        )
+        for index in range(count)
+    ]
+
+
+def _full_scan(
+    results: list[tuple[Document, float]], limit: int, **filters: object
+) -> list[str]:
+    """The previous behaviour: rank every review, filter, keep the first `limit`."""
+    store = FakeVectorStore(results)
+    matches = search_reviews(  # type: ignore[arg-type]
+        store, "pizza", limit=len(results), retrieval_mode="semantic", **filters
+    )
+    return [match.document.id or "" for match in matches][:limit]
 
 
 class ReviewDataTest(unittest.TestCase):
@@ -268,10 +301,217 @@ class VectorStoreTest(unittest.TestCase):
             max_rating=5,
             start_date=date(2024, 2, 1),
             end_date=date(2024, 3, 31),
+            retrieval_mode="semantic",
         )
 
         self.assertEqual([match.document.id for match in matches], ["a"])
-        self.assertEqual(store.requested_k, 3)
+        # Filters oversample (5 x 4) but stop as soon as the collection is exhausted.
+        self.assertEqual(store.requested, [20])
+
+
+class BoundedSearchTest(unittest.TestCase):
+    def test_unfiltered_search_requests_only_the_limit(self) -> None:
+        store = FakeVectorStore(_ranked_reviews(500))
+
+        matches = search_reviews(store, "pizza", limit=5, retrieval_mode="semantic")
+
+        self.assertEqual(
+            [match.document.id for match in matches], ["r0", "r1", "r2", "r3", "r4"]
+        )
+        self.assertEqual(store.requested, [5])
+        self.assertEqual(
+            store.get_calls, 0, "search must not list the whole collection"
+        )
+
+    def test_filtered_search_widens_only_until_enough_reviews_pass(self) -> None:
+        store = FakeVectorStore(_ranked_reviews(500))
+
+        matches = search_reviews(
+            store, "pizza", limit=5, min_rating=5, retrieval_mode="semantic"
+        )
+
+        self.assertEqual(
+            [match.document.id for match in matches], ["r4", "r9", "r14", "r19", "r24"]
+        )
+        # The first 20 ranked reviews hold only four 5-star reviews, so it widens once.
+        self.assertEqual(store.requested, [20, 80])
+
+    def test_sparse_filters_keep_widening_to_the_end_of_the_collection(self) -> None:
+        store = FakeVectorStore(_ranked_reviews(300))
+
+        matches = search_reviews(
+            store,
+            "pizza",
+            limit=5,
+            min_rating=5,
+            start_date=date(2024, 12, 1),
+            sentiments=["negative"],
+            retrieval_mode="semantic",
+        )
+
+        self.assertEqual(store.requested, [20, 80, 320])
+        self.assertEqual(
+            [match.document.id for match in matches],
+            _full_scan(
+                _ranked_reviews(300),
+                5,
+                min_rating=5,
+                start_date=date(2024, 12, 1),
+                sentiments=["negative"],
+            ),
+        )
+
+    def test_bounded_search_matches_a_full_scan_for_every_filter_mix(self) -> None:
+        reviews = _ranked_reviews(240)
+        filter_sets: list[dict[str, object]] = [
+            {},
+            {"min_rating": 4},
+            {"max_rating": 1},
+            {"min_rating": 2, "max_rating": 3},
+            {"start_date": date(2024, 6, 1)},
+            {"end_date": date(2024, 2, 15)},
+            {"sentiments": ["negative"]},
+            {
+                "min_rating": 5,
+                "sentiments": ["negative"],
+                "start_date": date(2024, 10, 1),
+            },
+            {"restaurants": ["Nowhere"]},
+        ]
+        for filters in filter_sets:
+            for limit in (1, 5, 12):
+                with self.subTest(filters=filters, limit=limit):
+                    store = FakeVectorStore(reviews)
+                    matches = search_reviews(  # type: ignore[arg-type]
+                        store,
+                        "pizza",
+                        limit=limit,
+                        retrieval_mode="semantic",
+                        **filters,
+                    )
+                    self.assertEqual(
+                        [match.document.id for match in matches],
+                        _full_scan(reviews, limit, **filters),
+                    )
+
+    def test_empty_store_returns_no_matches(self) -> None:
+        store = FakeVectorStore([])
+
+        self.assertEqual(
+            search_reviews(
+                store, "pizza", limit=5, min_rating=4, retrieval_mode="semantic"
+            ),
+            [],
+        )
+        self.assertEqual(store.requested, [20])
+
+
+class HybridVectorStore:
+    """Semantic ranking differs from keyword ranking; documents served scrambled."""
+
+    def __init__(self, *, cashew_rating: int = 5) -> None:
+        self.general = Document(
+            page_content="Pizza with a pleasant crust and friendly service.",
+            metadata={"source_id": "general", "rating": 5},
+            id="general",
+        )
+        self.cashew = Document(
+            page_content="The cashew cheese pizza melts beautifully.",
+            metadata={"source_id": "cashew", "rating": cashew_rating},
+            id="cashew",
+        )
+        self.cheese = Document(
+            page_content="Regular cheese pizza is rich and creamy.",
+            metadata={"source_id": "cheese", "rating": 5},
+            id="cheese",
+        )
+        self.service = Document(
+            page_content="The waiter recommended the house pizza.",
+            metadata={"source_id": "service", "rating": 5},
+            id="service",
+        )
+        self.semantic_ranked = [
+            (self.general, 0.1),
+            (self.cashew, 0.2),
+            (self.cheese, 0.3),
+            (self.service, 0.4),
+        ]
+        self.documents = [self.cheese, self.service, self.general, self.cashew]
+        self.requested: list[int] = []
+        self.document_get_calls = 0
+
+    def get(self, *, include: list[str]) -> dict[str, list[object]]:
+        if "documents" in include:
+            self.document_get_calls += 1
+            return {
+                "ids": [document.id for document in self.documents],
+                "documents": [document.page_content for document in self.documents],
+                "metadatas": [document.metadata for document in self.documents],
+            }
+        return {"ids": [document.id for document in self.documents]}
+
+    def similarity_search_with_score(
+        self, query: str, *, k: int
+    ) -> list[tuple[Document, float]]:
+        del query
+        self.requested.append(k)
+        return self.semantic_ranked[:k]
+
+
+class HybridSearchTest(unittest.TestCase):
+    def test_hybrid_fuses_semantic_and_keyword_rankings(self) -> None:
+        store = HybridVectorStore()
+
+        matches = search_reviews(store, "cashew cheese", limit=3)
+
+        self.assertEqual(
+            [match.document.id for match in matches],
+            ["cashew", "cheese", "general"],
+        )
+        scores = [match.score for match in matches]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+
+    def test_bm25_mode_ranks_by_keyword_overlap_only(self) -> None:
+        store = HybridVectorStore()
+
+        matches = search_reviews(store, "cashew cheese", limit=5, retrieval_mode="bm25")
+
+        self.assertEqual([match.document.id for match in matches], ["cashew", "cheese"])
+        self.assertEqual(store.requested, [])
+
+    def test_hybrid_applies_filters_to_both_candidate_pools(self) -> None:
+        store = HybridVectorStore(cashew_rating=2)
+
+        matches = search_reviews(
+            store, "cashew cheese", limit=5, min_rating=5, retrieval_mode="hybrid"
+        )
+
+        ids = [match.document.id for match in matches]
+        self.assertNotIn("cashew", ids)
+        self.assertEqual(ids[0], "cheese")
+
+    def test_hybrid_index_is_built_once_per_store_contents(self) -> None:
+        store = HybridVectorStore()
+
+        search_reviews(store, "cashew cheese", limit=3, retrieval_mode="hybrid")
+        search_reviews(store, "cashew cheese", limit=3, retrieval_mode="hybrid")
+
+        self.assertEqual(store.document_get_calls, 1)
+        self.assertEqual(store.requested, [50, 50])
+
+    def test_hybrid_falls_back_to_semantic_without_document_text(self) -> None:
+        store = FakeVectorStore(_ranked_reviews(3))
+
+        matches = search_reviews(store, "pizza", limit=2)
+
+        self.assertEqual([match.document.id for match in matches], ["r0", "r1"])
+        self.assertEqual(store.requested, [2])
+
+    def test_unknown_retrieval_mode_is_rejected(self) -> None:
+        store = HybridVectorStore()
+
+        with self.assertRaisesRegex(ValueError, "retrieval_mode"):
+            search_reviews(store, "pizza", retrieval_mode="yaml")
 
 
 if __name__ == "__main__":

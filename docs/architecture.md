@@ -11,9 +11,9 @@ Runtime review data crosses these boundaries:
 1. **Schema gate:** maps source columns into the canonical review schema and rejects invalid mapped values.
 2. **Identity layer:** hashes normalized record content and creates an order-independent dataset fingerprint.
 3. **Storage layer:** derives a separate Chroma database directory and collection from the dataset fingerprint. Re-indexing reconciles additions, changed records, and deletions.
-4. **Retrieval layer:** performs semantic search, then applies deterministic rating, date, sentiment, restaurant, and country filters.
+4. **Retrieval layer:** ranks reviews in one of three modes — semantic (embedding distance, bounded fetching), BM25 keyword (over document text loaded from the store and cached by document IDs), or hybrid (weighted reciprocal-rank fusion of both candidate pools, semantic weighted higher; falls back to semantic when document text is unavailable) — then applies deterministic rating, date, sentiment, restaurant, and country filters to the ranked candidates.
 5. **Answer layer:** supplies numbered evidence records and their stable source IDs to Ollama. An answer is returned only when every bracketed evidence number maps to a retrieved record. Exact source-ID citations remain accepted for backward compatibility; validated references are rendered as reader-facing citation numbers.
-6. **Evaluation layer:** runs the curated cases in `local_ai_agent/data/rag_cases.json` and reports retrieval recall, citation correctness, reference-grounded answer faithfulness, and abstention accuracy.
+6. **Evaluation layer:** runs the curated cases in `src/local_review_intelligence/data/rag_cases.json` and reports retrieval recall, citation correctness, reference-grounded answer faithfulness, and abstention accuracy.
 
 ## Storage identity
 
