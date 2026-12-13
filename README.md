@@ -287,7 +287,14 @@ uv export --frozen --no-dev --format requirements-txt \
   --no-emit-project -o /tmp/runtime-requirements.txt
 uvx --from pip-audit==2.10.1 pip-audit \
   -r /tmp/runtime-requirements.txt --progress-spinner off \
-  --ignore-vuln CVE-2026-45829
+  --ignore-vuln CVE-2026-45829 \
+  --ignore-vuln PYSEC-2026-3813 \
+  --ignore-vuln PYSEC-2026-3814 \
+  --ignore-vuln PYSEC-2026-3815 \
+  --ignore-vuln PYSEC-2026-4403 \
+  --ignore-vuln PYSEC-2026-4404 \
+  --ignore-vuln PYSEC-2026-4405 \
+  --ignore-vuln PYSEC-2026-4406
 ```
 
 GitHub Actions tests Python 3.11 and Python 3.14 and reports coverage for all
@@ -322,7 +329,7 @@ pass threshold.
 
 ## Dependency audit
 
-ChromaDB is declared directly at the newest PyPI release verified during this update (`1.5.9`). `pip-audit` still reports `PYSEC-2026-311` / `CVE-2026-45829`, and the advisory currently lists no fixed release. It concerns an unauthenticated Chroma HTTP server endpoint that accepts `trust_remote_code`; this application uses embedded Chroma and does not start that server. CI ignores only this finding and fails on every other known vulnerability. The scope and removal conditions are documented in [SECURITY.md](SECURITY.md).
+ChromaDB is declared directly at the newest PyPI release verified during this update (`1.5.9`). The locked dependencies were refreshed to clear every pip-audit finding that has a fixed release (including Streamlit 1.68 / Pillow 13 and urllib3 2.8). The remaining findings have no fixed release and are ignored in CI under the scoped exceptions documented in [SECURITY.md](SECURITY.md): four Chroma HTTP-server advisories (`PYSEC-2026-311` / `CVE-2026-45829`, `PYSEC-2026-3813`, `PYSEC-2026-3814`, `PYSEC-2026-3815`), which require the Chroma HTTP server this application never starts (it uses embedded Chroma), and four `orjson` advisories (`PYSEC-2026-4403` through `PYSEC-2026-4406`) triggered only by inputs this application does not construct. CI fails on every other known vulnerability.
 
 ## Current limitations
 

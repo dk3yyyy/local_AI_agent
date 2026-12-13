@@ -1,12 +1,15 @@
 import os
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from langchain_core.documents import Document
 from streamlit.testing.v1 import AppTest
 
 from local_review_intelligence import agent, ollama_health, vector
+
+DASHBOARD_SCRIPT = str(Path(__file__).resolve().parent.parent / "dashboard.py")
 
 
 class MixedTokenModel:
@@ -51,7 +54,7 @@ class DashboardRenderTest(unittest.TestCase):
             "DEFAULT_OLLAMA_HOST",
             "http://127.0.0.1:9",
         ):
-            application = AppTest.from_file("dashboard.py").run(timeout=30)
+            application = AppTest.from_file(DASHBOARD_SCRIPT).run(timeout=30)
 
         self.assertEqual(list(application.exception), [])
         self.assertEqual(
@@ -98,7 +101,7 @@ Nigeria,Atlas Pizza,Neutral,Fair meal,2026-01-03,The meal was acceptable.
                 {"LOCAL_AI_STORAGE_ROOT": temporary_directory},
             ),
         ):
-            application = AppTest.from_file("dashboard.py").run(timeout=30)
+            application = AppTest.from_file(DASHBOARD_SCRIPT).run(timeout=30)
             application.file_uploader[0].set_value(
                 ("platform-reviews.csv", content, "text/csv")
             ).run(timeout=30)
@@ -138,7 +141,7 @@ Nigeria,Atlas Pizza,Neutral,Fair meal,2026-01-03,The meal was acceptable.
             patch.object(vector, "create_vector_store", return_value=DashboardStore()),
             patch.object(agent, "create_chat_model", return_value=MixedTokenModel()),
         ):
-            application = AppTest.from_file("dashboard.py").run(timeout=30)
+            application = AppTest.from_file(DASHBOARD_SCRIPT).run(timeout=30)
             format_selector = next(
                 item for item in application.selectbox if item.label == "Answer format"
             )
@@ -166,7 +169,7 @@ Nigeria,Atlas Pizza,Neutral,Fair meal,2026-01-03,The meal was acceptable.
             patch.object(vector, "create_vector_store", return_value=DashboardStore()),
             patch.object(agent, "create_chat_model", return_value=StructuredModel()),
         ):
-            application = AppTest.from_file("dashboard.py").run(timeout=30)
+            application = AppTest.from_file(DASHBOARD_SCRIPT).run(timeout=30)
             format_selector = next(
                 item for item in application.selectbox if item.label == "Answer format"
             )
