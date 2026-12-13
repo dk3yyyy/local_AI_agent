@@ -1,3 +1,5 @@
+import json
+import os
 import re
 from dataclasses import dataclass
 from datetime import date
@@ -6,8 +8,11 @@ from typing import Any
 from langchain_core.documents import Document
 from langchain_ollama.llms import OllamaLLM
 
-from ollama_health import DEFAULT_CHAT_MODEL, DEFAULT_OLLAMA_HOST
-from vector import ReviewMatch, search_reviews
+from local_review_intelligence.ollama_health import (
+    DEFAULT_CHAT_MODEL,
+    DEFAULT_OLLAMA_HOST,
+)
+from local_review_intelligence.vector import ReviewMatch, search_reviews
 
 NO_MATCH_MESSAGE = (
     "I could not find any reviews matching the current question and filters."
@@ -20,11 +25,17 @@ INSUFFICIENT_EVIDENCE_TOKEN = "INSUFFICIENT_EVIDENCE"
 REPAIRABLE_FAILURE_REASONS = frozenset(
     {
         "clean_abstention",
+        "invalid_structured_output",
         "missing_citations",
         "out_of_range_citation",
         "unknown_citation",
     }
 )
+# "text": the model writes prose with [n] citations (the original behaviour).
+# "json": the model must return JSON matching a schema built for each question, so
+# every point carries at least one citation and only supplied numbers are allowed.
+ANSWER_FORMATS = ("text", "json")
+DEFAULT_ANSWER_FORMAT = os.getenv("ANSWER_FORMAT", "text")
 
 ANSWER_PROMPT = """You are a review analyst.
 Answer the question using only the supplied reviews. Do not add facts that are not present.
@@ -61,6 +72,42 @@ Supplied review records:
 Corrected answer:
 """
 
+STRUCTURED_ANSWER_PROMPT = """You are a review analyst.
+Answer the question using only the supplied reviews. Do not add facts that are not present.
+When evidence is mixed or limited, say so clearly in the points.
+Answer when at least one supplied review directly addresses any part of the question; partial
+or conflicting evidence does not by itself mean that evidence is insufficient.
+
+Return JSON only, in this shape:
+{{"status": "answer", "points": [{{"text": "one claim", "citations": [1]}}]}}
+Each point is one claim in plain words, without citation markers in its text, and lists the
+numbers of the supplied reviews that support it. If no supplied review addresses the
+question, return {{"status": "insufficient_evidence", "points": []}}.
+
+Question:
+{question}
+
+Supplied review records:
+{context}
+"""
+
+STRUCTURED_REPAIR_PROMPT = """You are a review analyst correcting a response that could not be accepted.
+Re-evaluate the question against the supplied reviews. Answer when at least one supplied review
+directly addresses any part of the question, even when evidence is partial or conflicting. State
+those limits in the points rather than abstaining. Use only supplied facts.
+
+Return JSON only, in this shape:
+{{"status": "answer", "points": [{{"text": "one claim", "citations": [1]}}]}}
+Every point must cite at least one supplied review number. If no supplied review addresses the
+question, return {{"status": "insufficient_evidence", "points": []}}.
+
+Question:
+{question}
+
+Supplied review records:
+{context}
+"""
+
 
 @dataclass(frozen=True)
 class CitedReview:
@@ -80,6 +127,7 @@ class AnswerResult:
     initial_failure_reason: str | None = None
     failure_reason: str | None = None
     repair_attempted: bool = False
+    answer_format: str = "text"
 
 
 def create_chat_model(
@@ -191,6 +239,112 @@ def _evaluate_model_response(
     return _validate_and_number_citations(normalized_without_control, matches)
 
 
+def answer_schema(evidence_count: int) -> dict[str, Any]:
+    """JSON schema for one question: citations may only be the supplied numbers."""
+    return {
+        "type": "object",
+        "properties": {
+            "status": {"type": "string", "enum": ["answer", "insufficient_evidence"]},
+            "points": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "minLength": 1},
+                        "citations": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "integer",
+                                "enum": list(range(1, evidence_count + 1)),
+                            },
+                        },
+                    },
+                    "required": ["text", "citations"],
+                },
+            },
+        },
+        "required": ["status", "points"],
+    }
+
+
+def _compose_structured_answer(response: str) -> tuple[str | None, str | None]:
+    """Turn a structured reply into prose with [n] markers, or name why it fails."""
+    try:
+        payload = json.loads(response)
+    except (TypeError, ValueError):
+        return None, "invalid_structured_output"
+    if not isinstance(payload, dict):
+        return None, "invalid_structured_output"
+    status = payload.get("status")
+    points = payload.get("points")
+    if status not in {"answer", "insufficient_evidence"} or not isinstance(
+        points, list
+    ):
+        return None, "invalid_structured_output"
+    if status == "insufficient_evidence":
+        # Abstaining while also making claims is the same conflict as the text
+        # control token appearing beside an answer.
+        return (
+            (None, "clean_abstention")
+            if not points
+            else (None, "embedded_control_token")
+        )
+    if not points:
+        return None, "missing_citations"
+
+    lines: list[str] = []
+    for point in points:
+        if not isinstance(point, dict):
+            return None, "invalid_structured_output"
+        text = point.get("text")
+        citations = point.get("citations")
+        if not isinstance(text, str) or not isinstance(citations, list):
+            return None, "invalid_structured_output"
+        if not text.strip():
+            return None, "invalid_structured_output"
+        if not citations:
+            return None, "missing_citations"
+        if not all(
+            isinstance(number, int) and not isinstance(number, bool)
+            for number in citations
+        ):
+            return None, "invalid_structured_output"
+        markers = "".join(f"[{number}]" for number in dict.fromkeys(citations))
+        lines.append(f"{text.strip()} {markers}")
+    if len(lines) == 1:
+        return lines[0], None
+    return "\n".join(f"- {line}" for line in lines), None
+
+
+def _evaluate_answer(
+    response: str,
+    matches: list[ReviewMatch],
+    answer_format: str,
+) -> tuple[tuple[str, tuple[CitedReview, ...]] | None, str | None]:
+    if answer_format == "json":
+        composed, reason = _compose_structured_answer(response)
+        if composed is None:
+            return None, reason
+        return _validate_and_number_citations(composed, matches)
+    return _evaluate_model_response(response, matches)
+
+
+def _invoke(
+    answer_model: Any,
+    prompt: str,
+    *,
+    answer_format: str,
+    evidence_count: int,
+) -> str:
+    if answer_format == "json":
+        return _response_text(
+            answer_model.invoke(prompt, format=answer_schema(evidence_count))
+        )
+    return _response_text(answer_model.invoke(prompt))
+
+
 def _response_text(response: Any) -> str:
     return str(response.content if hasattr(response, "content") else response)
 
@@ -210,11 +364,14 @@ def answer_question(
     countries: tuple[str, ...] | list[str] = (),
     chat_model: str = DEFAULT_CHAT_MODEL,
     ollama_host: str = DEFAULT_OLLAMA_HOST,
+    answer_format: str = DEFAULT_ANSWER_FORMAT,
 ) -> AnswerResult:
     """Retrieve filtered evidence and produce a cited, grounded answer."""
     normalized_question = question.strip()
     if not normalized_question:
         raise ValueError("question cannot be empty")
+    if answer_format not in ANSWER_FORMATS:
+        raise ValueError(f"answer_format must be one of {', '.join(ANSWER_FORMATS)}")
 
     matches = search_reviews(
         vector_store,
@@ -248,18 +405,27 @@ def answer_question(
 
     answer_model = model or create_chat_model(model=chat_model, base_url=ollama_host)
     context = _format_context(matches)
-    prompt = ANSWER_PROMPT.format(
+    structured = answer_format == "json"
+    prompt = (STRUCTURED_ANSWER_PROMPT if structured else ANSWER_PROMPT).format(
         question=normalized_question,
         context=context,
     )
-    raw_response = _response_text(answer_model.invoke(prompt))
-    validated, initial_failure_reason = _evaluate_model_response(raw_response, matches)
+    raw_response = _invoke(
+        answer_model,
+        prompt,
+        answer_format=answer_format,
+        evidence_count=len(matches),
+    )
+    validated, initial_failure_reason = _evaluate_answer(
+        raw_response, matches, answer_format
+    )
     if validated is not None:
         validated_answer, sources = validated
         return AnswerResult(
             answer=validated_answer,
             sources=sources,
             retrieved_source_ids=retrieved_source_ids,
+            answer_format=answer_format,
             raw_response=raw_response,
         )
 
@@ -268,22 +434,31 @@ def answer_question(
             answer=CITATION_VALIDATION_MESSAGE,
             sources=(),
             retrieved_source_ids=retrieved_source_ids,
+            answer_format=answer_format,
             raw_response=raw_response,
             failure_reason=initial_failure_reason,
         )
 
-    repair_prompt = REPAIR_PROMPT.format(
+    repair_prompt = (STRUCTURED_REPAIR_PROMPT if structured else REPAIR_PROMPT).format(
         question=normalized_question,
         context=context,
     )
-    repair_response = _response_text(answer_model.invoke(repair_prompt))
-    repaired, repair_failure_reason = _evaluate_model_response(repair_response, matches)
+    repair_response = _invoke(
+        answer_model,
+        repair_prompt,
+        answer_format=answer_format,
+        evidence_count=len(matches),
+    )
+    repaired, repair_failure_reason = _evaluate_answer(
+        repair_response, matches, answer_format
+    )
     if repaired is not None:
         repaired_answer, sources = repaired
         return AnswerResult(
             answer=repaired_answer,
             sources=sources,
             retrieved_source_ids=retrieved_source_ids,
+            answer_format=answer_format,
             raw_response=raw_response,
             repair_response=repair_response,
             initial_failure_reason=initial_failure_reason,
@@ -298,6 +473,7 @@ def answer_question(
             answer=NO_MATCH_MESSAGE,
             sources=(),
             retrieved_source_ids=retrieved_source_ids,
+            answer_format=answer_format,
             abstained=True,
             raw_response=raw_response,
             repair_response=repair_response,
@@ -310,6 +486,7 @@ def answer_question(
         answer=CITATION_VALIDATION_MESSAGE,
         sources=(),
         retrieved_source_ids=retrieved_source_ids,
+        answer_format=answer_format,
         raw_response=raw_response,
         repair_response=repair_response,
         initial_failure_reason=initial_failure_reason,

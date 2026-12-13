@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from dashboard_support import prepare_uploaded_dataset
-from vector import ReviewDataError
+from local_review_intelligence.dashboard_support import prepare_uploaded_dataset
+from local_review_intelligence.vector import ReviewDataError
 
 VALID_CSV = b"""Title,Date,Rating,Review
 Great crust,2024-03-01,5,Crisp and flavorful

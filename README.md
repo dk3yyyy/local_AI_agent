@@ -145,6 +145,25 @@ Write a reproducible machine-readable report and a Markdown summary:
 uv run local-ai-agent evaluate --report-dir evaluation/results/my-run
 ```
 
+Try the structured answer mode. With `--answer-format json`, the model must return JSON that
+matches a schema built for each question: every point carries at least one citation, and only the
+numbers of the reviews actually supplied are allowed. The reply is then checked by the same
+citation validation as the default text mode, with the same single repair attempt.
+
+```bash
+uv run local-ai-agent ask "What do guests say about the crust?" --answer-format json
+```
+
+Compare the two modes on the same machine and models before changing the default:
+
+```bash
+uv run local-ai-agent evaluate --report-dir evaluation/results/text-run
+uv run local-ai-agent evaluate --answer-format json --report-dir evaluation/results/json-run
+```
+
+Each report records its answer format and how many cases were answered on the first attempt,
+alongside repairs, citation validity, answer success and latency.
+
 The versioned case manifest is tied to the dataset SHA-256 and uses immutable
 content-derived source IDs for gold relevance. The report records model tags
 and immutable Ollama digests, dataset and case-set hashes, retrieval limit,
@@ -180,6 +199,7 @@ The defaults can be changed through command options, dashboard controls, or thes
 | `OLLAMA_HOST` | `http://localhost:11434` |
 | `CHAT_MODEL` | `llama3.2` |
 | `EMBEDDING_MODEL` | `mxbai-embed-large` |
+| `ANSWER_FORMAT` | `text` (or `json`) |
 | `LOCAL_AI_STORAGE_ROOT` | `~/.local/share/local-ai-agent` |
 
 ## Storage and indexing
@@ -241,20 +261,22 @@ pass threshold.
 
 ```text
 .
-├── agent.py                         # Answer generation and source-ID validation
-├── dashboard.py                     # Streamlit review-intelligence dashboard
-├── dashboard_support.py             # Validated, content-addressed CSV uploads
-├── evaluation.py                    # RAG evaluation runner and metrics
-├── main.py                          # Status, ask, chat, and evaluate CLI
-├── ollama_health.py                 # Ollama and model preflight checks
-├── vector.py                        # Validation, identity, reconciliation, and retrieval
-├── local_ai_agent/                  # Installed entry point and packaged data
-│   └── data/rag_cases.json          # Curated RAG evaluation set
+├── src/local_review_intelligence/   # The installable package (nothing else is installed)
+│   ├── agent.py                     # Answer generation and source-ID validation
+│   ├── cli.py                       # Status, ask, chat, and evaluate CLI (`local-ai-agent`)
+│   ├── dashboard.py                 # Streamlit review-intelligence dashboard
+│   ├── dashboard_support.py         # Validated, content-addressed CSV uploads
+│   ├── evaluation.py                # RAG evaluation runner and metrics
+│   ├── ollama_health.py             # Ollama and model preflight checks
+│   ├── vector.py                    # Validation, identity, reconciliation, and retrieval
+│   └── data/                        # Bundled reviews and the curated RAG evaluation set
+├── dashboard.py                     # Thin launcher for `streamlit run dashboard.py`
+├── main.py                          # Thin launcher for `python main.py`
 ├── docs/architecture.md             # Architecture and privacy boundaries
 ├── docs/architecture.svg            # Editable architecture diagram
-├── evaluation/results/               # Versioned JSON and Markdown benchmark reports
-├── SECURITY.md                       # Reporting policy and scoped risk acceptance
-├── tests/                            # Unit, integration, evaluation, and dashboard tests
+├── evaluation/results/              # Versioned JSON and Markdown benchmark reports
+├── SECURITY.md                      # Reporting policy and scoped risk acceptance
+├── tests/                           # Unit, integration, evaluation, and dashboard tests
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -267,7 +289,7 @@ ChromaDB is declared directly at the newest PyPI release verified during this up
 
 - Semantic questions and measured evaluations require a reachable Ollama service and both configured models.
 - Browser uploads remain limited to 10 MB. Large datasets require a future chunked/local-path ingestion path rather than merely increasing Streamlit's limit.
-- Rating, date, sentiment, restaurant, and country filters are applied after semantic ranking. This is suitable for small local datasets but not optimized for very large collections.
+- Rating, date, sentiment, restaurant, and country filters are applied to ranked results. Search asks Chroma for only the top results it needs and widens the window (four times larger each step) only when filters reject too many, so unfiltered questions never fetch the whole collection. Very selective filters on very large collections can still rank many reviews; filtering inside the index is the next step.
 - Automatic mapping is conservative. Unfamiliar or ambiguous headers require confirmation in the dashboard.
 - Sentiment labels are displayed and filtered as supplied. The application does not infer sentiment when the dataset lacks a sentiment column.
 - The reference-term support proxy checks expected terms against answers and cited source text; it is not an LLM judge or proof that every claim is correct.

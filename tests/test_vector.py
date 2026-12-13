@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 from langchain_core.documents import Document
 
-from vector import (
+from local_review_intelligence.vector import (
     DEFAULT_DATA_PATH,
     ReviewDataError,
     _documents_and_ids,
@@ -47,15 +47,46 @@ class FakeVectorStore:
     def __init__(self, results: list[tuple[Document, float]]) -> None:
         self.results = results
         self.requested_k: int | None = None
+        self.requested: list[int] = []
+        self.get_calls = 0
 
     def get(self, *, include: list[str]) -> dict[str, list[str]]:
+        self.get_calls += 1
         return {"ids": [str(index) for index in range(len(self.results))]}
 
     def similarity_search_with_score(
         self, query: str, *, k: int
     ) -> list[tuple[Document, float]]:
         self.requested_k = k
+        self.requested.append(k)
         return self.results[:k]
+
+
+def _ranked_reviews(count: int) -> list[tuple[Document, float]]:
+    return [
+        (
+            Document(
+                page_content=f"Review {index}",
+                metadata={
+                    "rating": index % 5 + 1,
+                    "date": f"2024-{index % 12 + 1:02d}-{index % 28 + 1:02d}",
+                    "sentiment": "positive" if index % 3 else "negative",
+                },
+                id=f"r{index}",
+            ),
+            index / count,
+        )
+        for index in range(count)
+    ]
+
+
+def _full_scan(
+    results: list[tuple[Document, float]], limit: int, **filters: object
+) -> list[str]:
+    """The previous behaviour: rank every review, filter, keep the first `limit`."""
+    store = FakeVectorStore(results)
+    matches = search_reviews(store, "pizza", limit=len(results), **filters)  # type: ignore[arg-type]
+    return [match.document.id or "" for match in matches][:limit]
 
 
 class ReviewDataTest(unittest.TestCase):
@@ -271,7 +302,91 @@ class VectorStoreTest(unittest.TestCase):
         )
 
         self.assertEqual([match.document.id for match in matches], ["a"])
-        self.assertEqual(store.requested_k, 3)
+        # Filters oversample (5 x 4) but stop as soon as the collection is exhausted.
+        self.assertEqual(store.requested, [20])
+
+
+class BoundedSearchTest(unittest.TestCase):
+    def test_unfiltered_search_requests_only_the_limit(self) -> None:
+        store = FakeVectorStore(_ranked_reviews(500))
+
+        matches = search_reviews(store, "pizza", limit=5)
+
+        self.assertEqual(
+            [match.document.id for match in matches], ["r0", "r1", "r2", "r3", "r4"]
+        )
+        self.assertEqual(store.requested, [5])
+        self.assertEqual(
+            store.get_calls, 0, "search must not list the whole collection"
+        )
+
+    def test_filtered_search_widens_only_until_enough_reviews_pass(self) -> None:
+        store = FakeVectorStore(_ranked_reviews(500))
+
+        matches = search_reviews(store, "pizza", limit=5, min_rating=5)
+
+        self.assertEqual(
+            [match.document.id for match in matches], ["r4", "r9", "r14", "r19", "r24"]
+        )
+        # The first 20 ranked reviews hold only four 5-star reviews, so it widens once.
+        self.assertEqual(store.requested, [20, 80])
+
+    def test_sparse_filters_keep_widening_to_the_end_of_the_collection(self) -> None:
+        store = FakeVectorStore(_ranked_reviews(300))
+
+        matches = search_reviews(
+            store,
+            "pizza",
+            limit=5,
+            min_rating=5,
+            start_date=date(2024, 12, 1),
+            sentiments=["negative"],
+        )
+
+        self.assertEqual(store.requested, [20, 80, 320])
+        self.assertEqual(
+            [match.document.id for match in matches],
+            _full_scan(
+                _ranked_reviews(300),
+                5,
+                min_rating=5,
+                start_date=date(2024, 12, 1),
+                sentiments=["negative"],
+            ),
+        )
+
+    def test_bounded_search_matches_a_full_scan_for_every_filter_mix(self) -> None:
+        reviews = _ranked_reviews(240)
+        filter_sets: list[dict[str, object]] = [
+            {},
+            {"min_rating": 4},
+            {"max_rating": 1},
+            {"min_rating": 2, "max_rating": 3},
+            {"start_date": date(2024, 6, 1)},
+            {"end_date": date(2024, 2, 15)},
+            {"sentiments": ["negative"]},
+            {
+                "min_rating": 5,
+                "sentiments": ["negative"],
+                "start_date": date(2024, 10, 1),
+            },
+            {"restaurants": ["Nowhere"]},
+        ]
+        for filters in filter_sets:
+            for limit in (1, 5, 12):
+                with self.subTest(filters=filters, limit=limit):
+                    store = FakeVectorStore(reviews)
+                    matches = search_reviews(store, "pizza", limit=limit, **filters)  # type: ignore[arg-type]
+                    self.assertEqual(
+                        [match.document.id for match in matches],
+                        _full_scan(reviews, limit, **filters),
+                    )
+
+    def test_empty_store_returns_no_matches(self) -> None:
+        store = FakeVectorStore([])
+
+        self.assertEqual(search_reviews(store, "pizza", limit=5, min_rating=4), [])
+        self.assertEqual(store.requested, [20])
 
 
 if __name__ == "__main__":

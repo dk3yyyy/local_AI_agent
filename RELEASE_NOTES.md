@@ -1,3 +1,17 @@
+# Unreleased
+
+## Structured answers (opt-in)
+
+- `--answer-format json` (or `ANSWER_FORMAT=json`) asks the model for JSON that matches a schema built for each question: every point must cite at least one review, and only the numbers of the supplied reviews are allowed. The result goes through the same citation validation and single repair as text mode. Text remains the default until a full benchmark comparison justifies switching.
+- Evaluation reports now record the answer format and how many cases were answered on the first attempt.
+- Committed the clean `25b65ff` benchmark run that the portfolio publishes (`evaluation/results/v0.2.0-25b65ff-ollama-0.32.5/`): answer success 0.880, citation validity 0.880, 9 of 30 cases answered on the first attempt, 21 repairs, mean latency 27.4 s. The earlier `v0.2.0-ollama-0.32.5` run predates the repair step and stays for comparison.
+
+## Packaging and search
+
+- The application now lives in a single `local_review_intelligence` package under `src/`. Installing it no longer adds top-level modules named `agent`, `main`, `vector`, `evaluation` or `dashboard` to the environment, and CI fails if the wheel ever ships files outside the package. The `local-ai-agent` command, `uv run streamlit run dashboard.py` and `uv run python main.py` work as before.
+- Removed the duplicate copy of the bundled dataset from the repository root; the packaged copy is the only one.
+- Search no longer fetches the entire collection for every question. It requests only the top results it needs and widens the window only when filters reject too many. Tests check that the results are identical to ranking every review first.
+
 # Local AI Agent v0.2.0
 
 ## What changed

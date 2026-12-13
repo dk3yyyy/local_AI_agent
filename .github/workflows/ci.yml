@@ -67,11 +67,18 @@ jobs:
           with zipfile.ZipFile(wheel) as archive:
               names = set(archive.namelist())
           required = {
-              "local_ai_agent/data/rag_cases.json",
-              "local_ai_agent/data/realistic_restaurant_reviews.csv",
+              "local_review_intelligence/data/rag_cases.json",
+              "local_review_intelligence/data/realistic_restaurant_reviews.csv",
           }
           missing = required - names
           if missing:
               raise SystemExit(f"wheel is missing packaged assets: {sorted(missing)}")
+          stray = sorted(
+              name
+              for name in names
+              if not name.startswith("local_review_intelligence/") and ".dist-info/" not in name
+          )
+          if stray:
+              raise SystemExit(f"wheel installs files outside the package: {stray}")
           PY
           uvx --from dist/local_ai_agent-*.whl local-ai-agent --help

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from langchain_core.documents import Document
 
-from evaluation import (
+from local_review_intelligence.evaluation import (
     BM25Retriever,
     EvaluationCase,
     EvaluationObservation,
@@ -315,7 +315,7 @@ class BenchmarkTest(unittest.TestCase):
 
 class EvaluationSetQualityTest(unittest.TestCase):
     def test_bundled_set_has_broad_unique_coverage(self) -> None:
-        from evaluation import DEFAULT_EVALUATION_PATH
+        from local_review_intelligence.evaluation import DEFAULT_EVALUATION_PATH
 
         cases = load_evaluation_cases(DEFAULT_EVALUATION_PATH)
 
@@ -326,7 +326,7 @@ class EvaluationSetQualityTest(unittest.TestCase):
         self.assertTrue(all(case.category for case in cases))
 
     def test_manifest_uses_immutable_gold_ids(self) -> None:
-        from evaluation import DEFAULT_EVALUATION_PATH
+        from local_review_intelligence.evaluation import DEFAULT_EVALUATION_PATH
 
         cases = load_evaluation_cases(DEFAULT_EVALUATION_PATH)
         answerable = [case for case in cases if not case.should_abstain]
@@ -341,7 +341,7 @@ class EvaluationSetQualityTest(unittest.TestCase):
         )
 
     def test_loader_rejects_empty_case_sets(self) -> None:
-        from evaluation import DEFAULT_EVALUATION_PATH
+        from local_review_intelligence.evaluation import DEFAULT_EVALUATION_PATH
 
         payload = json.loads(DEFAULT_EVALUATION_PATH.read_text(encoding="utf-8"))
         payload["cases"] = []
@@ -353,7 +353,7 @@ class EvaluationSetQualityTest(unittest.TestCase):
                 load_evaluation_cases(path)
 
     def test_loader_rejects_contradictory_abstention_cases(self) -> None:
-        from evaluation import DEFAULT_EVALUATION_PATH
+        from local_review_intelligence.evaluation import DEFAULT_EVALUATION_PATH
 
         payload = json.loads(DEFAULT_EVALUATION_PATH.read_text(encoding="utf-8"))
         payload["cases"][0]["expected_action"] = "abstain"
@@ -365,7 +365,7 @@ class EvaluationSetQualityTest(unittest.TestCase):
                 load_evaluation_cases(path)
 
     def test_loader_rejects_abstention_cases_with_source_labels(self) -> None:
-        from evaluation import DEFAULT_EVALUATION_PATH
+        from local_review_intelligence.evaluation import DEFAULT_EVALUATION_PATH
 
         payload = json.loads(DEFAULT_EVALUATION_PATH.read_text(encoding="utf-8"))
         case = payload["cases"][0]
@@ -381,7 +381,7 @@ class EvaluationSetQualityTest(unittest.TestCase):
                 load_evaluation_cases(path)
 
     def test_loader_rejects_string_term_lists_and_empty_terms(self) -> None:
-        from evaluation import DEFAULT_EVALUATION_PATH
+        from local_review_intelligence.evaluation import DEFAULT_EVALUATION_PATH
 
         payload = json.loads(DEFAULT_EVALUATION_PATH.read_text(encoding="utf-8"))
         payload["cases"][0]["reference_facts"][0]["answer_terms"] = "crispy"
@@ -400,8 +400,8 @@ class EvaluationSetQualityTest(unittest.TestCase):
                 load_evaluation_cases(path)
 
     def test_loader_verifies_dataset_row_count(self) -> None:
-        from evaluation import DEFAULT_EVALUATION_PATH
-        from vector import DEFAULT_DATA_PATH
+        from local_review_intelligence.evaluation import DEFAULT_EVALUATION_PATH
+        from local_review_intelligence.vector import DEFAULT_DATA_PATH
 
         payload = json.loads(DEFAULT_EVALUATION_PATH.read_text(encoding="utf-8"))
         payload["dataset"]["row_count"] += 1

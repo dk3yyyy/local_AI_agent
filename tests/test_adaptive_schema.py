@@ -7,8 +7,8 @@ from pathlib import Path
 import pandas as pd
 from langchain_core.documents import Document
 
-from dashboard_support import prepare_uploaded_dataset
-from vector import (
+from local_review_intelligence.dashboard_support import prepare_uploaded_dataset
+from local_review_intelligence.vector import (
     ColumnMapping,
     ReviewDataError,
     create_vector_store,

@@ -6,9 +6,7 @@ from unittest.mock import patch
 from langchain_core.documents import Document
 from streamlit.testing.v1 import AppTest
 
-import agent
-import ollama_health
-import vector
+from local_review_intelligence import agent, ollama_health, vector
 
 
 class MixedTokenModel:

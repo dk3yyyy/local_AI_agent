@@ -13,9 +13,12 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_ollama import OllamaEmbeddings
 
-PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA_PATH = Path(
-    str(files("local_ai_agent.data").joinpath("realistic_restaurant_reviews.csv"))
+    str(
+        files("local_review_intelligence.data").joinpath(
+            "realistic_restaurant_reviews.csv"
+        )
+    )
 )
 DEFAULT_STORAGE_ROOT = Path(
     os.getenv(
@@ -24,6 +27,8 @@ DEFAULT_STORAGE_ROOT = Path(
     )
 )
 DEFAULT_DATABASE_PATH = DEFAULT_STORAGE_ROOT / "chroma"
+# How far to widen the ranked window each time filters reject too many results.
+_FILTER_OVERSAMPLE = 4
 DEFAULT_COLLECTION_NAME = "restaurant_reviews"
 DEFAULT_EMBEDDING_MODEL = "mxbai-embed-large"
 CANONICAL_COLUMNS = (
@@ -536,7 +541,10 @@ def search_reviews(
     restaurants: tuple[str, ...] | list[str] = (),
     countries: tuple[str, ...] | list[str] = (),
 ) -> list[ReviewMatch]:
-    """Search semantically, then apply filters supported by the dataset."""
+    """Rank reviews by meaning and return the top `limit` that pass the filters.
+
+    Only as many ranked results as needed are requested from the store.
+    """
     if limit < 1:
         raise ValueError("limit must be at least 1")
     if min_rating is not None and max_rating is not None and min_rating > max_rating:
@@ -544,39 +552,75 @@ def search_reviews(
     if start_date is not None and end_date is not None and start_date > end_date:
         raise ValueError("start_date cannot be after end_date")
 
-    total = index_count(vector_store)
-    if total == 0:
-        return []
+    filtered = (
+        min_rating is not None
+        or max_rating is not None
+        or start_date is not None
+        or end_date is not None
+        or bool(sentiments)
+        or bool(restaurants)
+        or bool(countries)
+    )
+    # Ask the store for only as many ranked results as the answer needs. Without
+    # filters that is exactly `limit`; with filters, oversample and widen the
+    # window until enough reviews pass or the whole collection has been ranked.
+    # The result is the same as ranking every review first, without fetching
+    # the entire collection on each question.
+    k = limit * _FILTER_OVERSAMPLE if filtered else limit
+    while True:
+        results = vector_store.similarity_search_with_score(query, k=k)
+        matches: list[ReviewMatch] = []
+        for document, score in results:
+            if not _passes_filters(
+                document.metadata,
+                min_rating=min_rating,
+                max_rating=max_rating,
+                start_date=start_date,
+                end_date=end_date,
+                sentiments=sentiments,
+                restaurants=restaurants,
+                countries=countries,
+            ):
+                continue
+            matches.append(ReviewMatch(document=document, score=float(score)))
+            if len(matches) == limit:
+                return matches
+        if len(results) < k:
+            return matches
+        k *= _FILTER_OVERSAMPLE
 
-    results = vector_store.similarity_search_with_score(query, k=total)
-    matches: list[ReviewMatch] = []
-    for document, score in results:
-        metadata = document.metadata
-        if min_rating is not None or max_rating is not None:
-            try:
-                rating = int(metadata["rating"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if min_rating is not None and rating < min_rating:
-                continue
-            if max_rating is not None and rating > max_rating:
-                continue
-        if start_date is not None or end_date is not None:
-            try:
-                review_date = date.fromisoformat(str(metadata["date"]))
-            except (KeyError, ValueError):
-                continue
-            if start_date is not None and review_date < start_date:
-                continue
-            if end_date is not None and review_date > end_date:
-                continue
-        if not _matches_category(metadata, "sentiment", sentiments):
-            continue
-        if not _matches_category(metadata, "restaurant", restaurants):
-            continue
-        if not _matches_category(metadata, "country", countries):
-            continue
-        matches.append(ReviewMatch(document=document, score=float(score)))
-        if len(matches) == limit:
-            break
-    return matches
+
+def _passes_filters(
+    metadata: dict[str, Any],
+    *,
+    min_rating: int | None,
+    max_rating: int | None,
+    start_date: date | None,
+    end_date: date | None,
+    sentiments: tuple[str, ...] | list[str],
+    restaurants: tuple[str, ...] | list[str],
+    countries: tuple[str, ...] | list[str],
+) -> bool:
+    if min_rating is not None or max_rating is not None:
+        try:
+            rating = int(metadata["rating"])
+        except (KeyError, TypeError, ValueError):
+            return False
+        if min_rating is not None and rating < min_rating:
+            return False
+        if max_rating is not None and rating > max_rating:
+            return False
+    if start_date is not None or end_date is not None:
+        try:
+            review_date = date.fromisoformat(str(metadata["date"]))
+        except (KeyError, ValueError):
+            return False
+        if start_date is not None and review_date < start_date:
+            return False
+        if end_date is not None and review_date > end_date:
+            return False
+    return (
+        _matches_category(metadata, "sentiment", sentiments)
+        and _matches_category(metadata, "restaurant", restaurants)
+        and _matches_category(metadata, "country", countries)
+    )

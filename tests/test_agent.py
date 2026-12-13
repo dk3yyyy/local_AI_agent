@@ -2,7 +2,7 @@ import unittest
 
 from langchain_core.documents import Document
 
-from agent import (
+from local_review_intelligence.agent import (
     CITATION_VALIDATION_MESSAGE,
     NO_MATCH_MESSAGE,
     answer_question,
@@ -428,3 +428,184 @@ class AnswerQuestionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FormatAwareModel:
+    """Records the per-call `format` the structured mode sends to Ollama."""
+
+    def __init__(self, responses: list[str]) -> None:
+        self.responses = iter(responses)
+        self.prompts: list[str] = []
+        self.formats: list[object] = []
+
+    def invoke(self, prompt: str, **kwargs: object) -> str:
+        self.prompts.append(prompt)
+        self.formats.append(kwargs.get("format"))
+        return next(self.responses)
+
+
+def _two_reviews() -> FakeStore:
+    return FakeStore(
+        [
+            (
+                Document(
+                    page_content="Cold center and unmelted cheese.",
+                    metadata={"source_id": "review-a"},
+                    id="review-a",
+                ),
+                0.1,
+            ),
+            (
+                Document(
+                    page_content="Doughy, undercooked crust.",
+                    metadata={"source_id": "review-b"},
+                    id="review-b",
+                ),
+                0.2,
+            ),
+        ]
+    )
+
+
+class StructuredAnswerTest(unittest.TestCase):
+    def test_sends_a_schema_that_only_allows_the_supplied_citation_numbers(
+        self,
+    ) -> None:
+        model = FormatAwareModel(
+            [
+                '{"status": "answer", "points": [{"text": "Cold centers", "citations": [1]}]}'
+            ]
+        )
+
+        answer_question(
+            "Signs of undercooking?",
+            vector_store=_two_reviews(),
+            model=model,
+            answer_format="json",
+        )
+
+        schema = model.formats[0]
+        self.assertIsInstance(schema, dict)
+        assert isinstance(schema, dict)
+        citations = schema["properties"]["points"]["items"]["properties"]["citations"]
+        self.assertEqual(citations["minItems"], 1)
+        self.assertEqual(citations["items"]["enum"], [1, 2])
+        self.assertIn("Return JSON only", model.prompts[0])
+
+    def test_structured_points_become_cited_prose_with_validated_sources(self) -> None:
+        model = FormatAwareModel(
+            [
+                (
+                    '{"status": "answer", "points": ['
+                    '{"text": "Doughy crust", "citations": [2]},'
+                    '{"text": "Cold center", "citations": [1, 1]}]}'
+                )
+            ]
+        )
+
+        result = answer_question(
+            "Signs of undercooking?",
+            vector_store=_two_reviews(),
+            model=model,
+            answer_format="json",
+        )
+
+        self.assertEqual(result.answer, "- Doughy crust [1]\n- Cold center [2]")
+        self.assertEqual(
+            [source.document.id for source in result.sources], ["review-b", "review-a"]
+        )
+        self.assertEqual(result.answer_format, "json")
+        self.assertFalse(result.repair_attempted)
+
+    def test_invalid_json_gets_one_repair(self) -> None:
+        model = FormatAwareModel(
+            [
+                "not json",
+                '{"status": "answer", "points": [{"text": "Cold center", "citations": [1]}]}',
+            ]
+        )
+
+        result = answer_question(
+            "Signs of undercooking?",
+            vector_store=_two_reviews(),
+            model=model,
+            answer_format="json",
+        )
+
+        self.assertEqual(result.answer, "Cold center [1]")
+        self.assertTrue(result.repair_attempted)
+        self.assertEqual(result.initial_failure_reason, "invalid_structured_output")
+        self.assertIn("correcting a response", model.prompts[1])
+        self.assertIsInstance(model.formats[1], dict)
+
+    def test_structured_abstention_is_confirmed_after_one_repair(self) -> None:
+        abstain = '{"status": "insufficient_evidence", "points": []}'
+        model = FormatAwareModel([abstain, abstain])
+
+        result = answer_question(
+            "Is there parking?",
+            vector_store=_two_reviews(),
+            model=model,
+            answer_format="json",
+        )
+
+        self.assertTrue(result.abstained)
+        self.assertEqual(result.answer, NO_MATCH_MESSAGE)
+        self.assertEqual(result.initial_failure_reason, "clean_abstention")
+        self.assertEqual(result.failure_reason, "clean_abstention")
+
+    def test_abstaining_while_making_claims_is_rejected_without_repair(self) -> None:
+        model = FormatAwareModel(
+            [
+                (
+                    '{"status": "insufficient_evidence", "points": '
+                    '[{"text": "Cold center", "citations": [1]}]}'
+                )
+            ]
+        )
+
+        result = answer_question(
+            "Signs of undercooking?",
+            vector_store=_two_reviews(),
+            model=model,
+            answer_format="json",
+        )
+
+        self.assertEqual(result.answer, CITATION_VALIDATION_MESSAGE)
+        self.assertEqual(result.failure_reason, "embedded_control_token")
+        self.assertFalse(result.repair_attempted)
+
+    def test_out_of_range_numbers_are_still_rejected_if_a_model_ignores_the_schema(
+        self,
+    ) -> None:
+        bad = '{"status": "answer", "points": [{"text": "Cold center", "citations": [7]}]}'
+        model = FormatAwareModel([bad, bad])
+
+        result = answer_question(
+            "Signs of undercooking?",
+            vector_store=_two_reviews(),
+            model=model,
+            answer_format="json",
+        )
+
+        self.assertEqual(result.answer, CITATION_VALIDATION_MESSAGE)
+        self.assertEqual(result.failure_reason, "out_of_range_citation")
+
+    def test_text_mode_does_not_send_a_format(self) -> None:
+        model = FormatAwareModel(["Cold center [1]."])
+
+        result = answer_question(
+            "Signs of undercooking?", vector_store=_two_reviews(), model=model
+        )
+
+        self.assertEqual(model.formats, [None])
+        self.assertEqual(result.answer_format, "text")
+
+    def test_unknown_answer_format_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            answer_question(
+                "Signs?",
+                vector_store=_two_reviews(),
+                model=FormatAwareModel([]),
+                answer_format="yaml",
+            )

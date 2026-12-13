@@ -13,10 +13,10 @@ from statistics import median
 from time import perf_counter
 from typing import Any
 
-from agent import answer_question
+from local_review_intelligence.agent import answer_question
 
 DEFAULT_EVALUATION_PATH = Path(
-    str(files("local_ai_agent.data").joinpath("rag_cases.json"))
+    str(files("local_review_intelligence.data").joinpath("rag_cases.json"))
 )
 
 
@@ -451,6 +451,7 @@ def run_rag_evaluation(
     vector_store: Any,
     model: Any,
     limit: int = 5,
+    answer_format: str = "text",
 ) -> tuple[EvaluationMetrics, tuple[EvaluationObservation, ...]]:
     collection = vector_store.get(include=["metadatas"])
     available_source_ids = {str(source_id) for source_id in collection["ids"]}
@@ -475,6 +476,7 @@ def run_rag_evaluation(
             vector_store=vector_store,
             model=model,
             limit=limit,
+            answer_format=answer_format,
         )
         latency_ms = (perf_counter() - started) * 1000
         if result.failure_reason == "retrieved_source_missing_id":
@@ -698,6 +700,7 @@ def build_evaluation_report(
                 observation.repair_attempted for observation in observations
             ),
             "repair_success_count": outcome_counts["answered_after_repair"],
+            "first_attempt_answer_count": outcome_counts["answered"],
             "raw_responses_included": include_raw_responses,
         },
         "observations": {
@@ -746,6 +749,14 @@ def _metric(value: object) -> str:
     return f"{float(value):.3f}"
 
 
+def _first_attempt_answers(diagnostics: Mapping[str, Any]) -> object:
+    """Recorded count, or the same figure from older reports' outcome counts."""
+    if "first_attempt_answer_count" in diagnostics:
+        return diagnostics["first_attempt_answer_count"]
+    outcomes = diagnostics.get("outcomes") or {}
+    return outcomes.get("answered", "not recorded")
+
+
 def _report_markdown(report: Mapping[str, Any]) -> str:
     results = report["results"]
     semantic = results["semantic_retrieval"]
@@ -780,6 +791,7 @@ def _report_markdown(report: Mapping[str, Any]) -> str:
                 f"{evaluation_set['abstention_case_count']} abstention)"
             ),
             f"- Chat model: `{configuration.get('chat_model', 'unknown')}`",
+            f"- Answer format: `{configuration.get('answer_format', 'text')}`",
             f"- Embedding model: `{configuration.get('embedding_model', 'unknown')}`",
             f"- Ollama runtime: `{configuration.get('ollama_version', 'unknown')}`",
             f"- Evidence limit: **{semantic['limit']}**",
@@ -827,6 +839,10 @@ def _report_markdown(report: Mapping[str, Any]) -> str:
             ),
             f"- Repair attempts: **{diagnostics['repair_attempt_count']}**",
             f"- Successful repairs: **{diagnostics['repair_success_count']}**",
+            (
+                "- Answered on the first attempt: "
+                f"**{_first_attempt_answers(diagnostics)}**"
+            ),
             "",
             "## Timing",
             "",
