@@ -1,6 +1,10 @@
 import json
+import math
 import os
 import re
+import unicodedata
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from hashlib import sha256
@@ -29,6 +33,21 @@ DEFAULT_STORAGE_ROOT = Path(
 DEFAULT_DATABASE_PATH = DEFAULT_STORAGE_ROOT / "chroma"
 # How far to widen the ranked window each time filters reject too many results.
 _FILTER_OVERSAMPLE = 4
+RETRIEVAL_MODES = ("semantic", "bm25", "hybrid")
+DEFAULT_RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")
+# Hybrid search fuses a candidate pool from each retriever; the pool is wider
+# than the final evidence limit so keyword hits outside the semantic top-k
+# (and vice versa) can enter the fused ranking. Equal-weight fusion measured
+# worse than semantic-only on the bundled benchmark (recall 0.870 vs 0.913):
+# the keyword list diluted the stronger embedding ranking. Weighting semantic
+# ranks fourfold at a 50-deep pool measured recall 0.923 / MRR 0.980 vs
+# semantic 0.913 / 0.960, with answer success unchanged (see RELEASE_NOTES).
+_HYBRID_CANDIDATE_MULTIPLIER = 10
+_HYBRID_MIN_CANDIDATES = 50
+_RRF_K = 60
+_SEMANTIC_RRF_WEIGHT = 4.0
+_KEYWORD_RRF_WEIGHT = 1.0
+_BM25_CACHE_ATTR = "_local_review_bm25_cache"
 DEFAULT_COLLECTION_NAME = "restaurant_reviews"
 DEFAULT_EMBEDDING_MODEL = "mxbai-embed-large"
 CANONICAL_COLUMNS = (
@@ -122,6 +141,8 @@ class ReviewSummary:
 @dataclass(frozen=True)
 class ReviewMatch:
     document: Document
+    # Chroma distance (lower is better) for semantic matches; BM25 or fused
+    # reciprocal-rank score (higher is better) for keyword/hybrid matches.
     score: float
 
 
@@ -528,7 +549,196 @@ def _matches_category(
     return value is not None and str(value).casefold() in _casefold_values(selected)
 
 
-def search_reviews(
+_TOKEN_PATTERN = re.compile(r"(?u)\b[^\W_]{2,}\b")
+
+
+def _tokens(text: str) -> tuple[str, ...]:
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    return tuple(_TOKEN_PATTERN.findall(normalized))
+
+
+def _document_source_id(document: Any) -> str:
+    return str(document.metadata.get("source_id") or document.id or "")
+
+
+class BM25Retriever:
+    """Small deterministic BM25 keyword retriever over in-memory documents."""
+
+    def __init__(
+        self,
+        documents: Sequence[Any],
+        *,
+        k1: float = 1.5,
+        b: float = 0.75,
+    ) -> None:
+        if not documents:
+            raise ValueError("BM25 requires at least one document")
+        self._k1 = k1
+        self._b = b
+        self._source_ids = tuple(
+            _document_source_id(document) for document in documents
+        )
+        if any(not source_id for source_id in self._source_ids):
+            raise ValueError("every BM25 document requires a source ID")
+        if len(set(self._source_ids)) != len(self._source_ids):
+            raise ValueError("BM25 document source IDs must be unique")
+        self._term_frequencies = tuple(
+            Counter(_tokens(str(document.page_content))) for document in documents
+        )
+        self._document_lengths = tuple(
+            sum(frequencies.values()) for frequencies in self._term_frequencies
+        )
+        self._average_document_length = sum(self._document_lengths) / len(
+            self._document_lengths
+        )
+        self._document_frequencies = Counter(
+            term for frequencies in self._term_frequencies for term in frequencies
+        )
+
+    def search_with_scores(
+        self, query: str, *, limit: int = 5
+    ) -> tuple[tuple[str, float], ...]:
+        if limit < 1:
+            raise ValueError("limit must be at least 1")
+        query_terms = set(_tokens(query))
+        document_count = len(self._source_ids)
+        scored: list[tuple[float, str]] = []
+        for source_id, frequencies, document_length in zip(
+            self._source_ids,
+            self._term_frequencies,
+            self._document_lengths,
+            strict=True,
+        ):
+            score = 0.0
+            for term in query_terms:
+                frequency = frequencies.get(term, 0)
+                if not frequency:
+                    continue
+                document_frequency = self._document_frequencies[term]
+                inverse_document_frequency = math.log(
+                    1
+                    + (document_count - document_frequency + 0.5)
+                    / (document_frequency + 0.5)
+                )
+                length_normalization = self._k1 * (
+                    1
+                    - self._b
+                    + self._b
+                    * document_length
+                    / max(self._average_document_length, 1.0)
+                )
+                score += inverse_document_frequency * (
+                    frequency * (self._k1 + 1) / (frequency + length_normalization)
+                )
+            if score > 0:
+                scored.append((score, source_id))
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        return tuple((source_id, score) for score, source_id in scored[:limit])
+
+    def search(self, query: str, *, limit: int = 5) -> tuple[str, ...]:
+        return tuple(
+            source_id for source_id, _ in self.search_with_scores(query, limit=limit)
+        )
+
+
+def _bm25_index(
+    vector_store: Any,
+) -> tuple[BM25Retriever, dict[str, Document]] | None:
+    """Build (once per store contents) a BM25 index from the store's documents.
+
+    Returns None when the store cannot supply document text (for example a
+    minimal test double), so hybrid search can fall back to semantic ranking.
+    The index is cached on the store keyed by its document IDs; content-derived
+    IDs change whenever a record changes, so edits invalidate the cache.
+    """
+    cached: Any = getattr(vector_store, _BM25_CACHE_ATTR, None)
+    if cached is not None:
+        cached_ids, cached_retriever, cached_documents = cached
+        try:
+            current_ids = tuple(
+                str(item_id) for item_id in vector_store.get(include=[])["ids"]
+            )
+        except (KeyError, TypeError, ValueError):
+            return cached_retriever, cached_documents
+        if current_ids == cached_ids:
+            return cached_retriever, cached_documents
+    try:
+        collection = vector_store.get(include=["documents", "metadatas"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+    if not isinstance(collection, Mapping):
+        return None
+    ids = collection.get("ids")
+    contents = collection.get("documents")
+    metadatas = collection.get("metadatas")
+    if not ids or not contents or not metadatas:
+        return None
+    if len(ids) != len(contents) or len(ids) != len(metadatas):
+        return None
+    documents: list[Document] = []
+    documents_by_id: dict[str, Document] = {}
+    for source_id, metadata, content in zip(ids, metadatas, contents, strict=True):
+        if metadata is None:
+            resolved_metadata: dict[str, Any] = {}
+        elif isinstance(metadata, Mapping):
+            resolved_metadata = dict(metadata)
+        else:
+            return None
+        resolved_metadata.setdefault("source_id", str(source_id))
+        document = Document(
+            id=str(source_id),
+            page_content=str(content or ""),
+            metadata=resolved_metadata,
+        )
+        resolved_source_id = _document_source_id(document)
+        if not resolved_source_id or resolved_source_id in documents_by_id:
+            return None
+        documents.append(document)
+        documents_by_id[resolved_source_id] = document
+    if not documents:
+        return None
+    try:
+        retriever = BM25Retriever(documents)
+    except ValueError:
+        return None
+    try:
+        setattr(
+            vector_store,
+            _BM25_CACHE_ATTR,
+            (tuple(str(item_id) for item_id in ids), retriever, documents_by_id),
+        )
+    except (AttributeError, TypeError):
+        pass
+    return retriever, documents_by_id
+
+
+def _reciprocal_rank_fusion(
+    rankings: Sequence[Sequence[ReviewMatch]],
+    limit: int,
+    *,
+    weights: Sequence[float] | None = None,
+) -> list[ReviewMatch]:
+    fused_scores: dict[str, float] = {}
+    best_ranks: dict[str, int] = {}
+    documents: dict[str, Document] = {}
+    for ranking_index, ranking in enumerate(rankings):
+        weight = 1.0 if weights is None else weights[ranking_index]
+        for rank, match in enumerate(ranking, start=1):
+            key = _document_source_id(match.document) or str(id(match.document))
+            fused_scores[key] = fused_scores.get(key, 0.0) + weight / (_RRF_K + rank)
+            best_ranks[key] = min(rank, best_ranks.get(key, rank))
+            documents.setdefault(key, match.document)
+    ordered = sorted(
+        fused_scores,
+        key=lambda key: (-fused_scores[key], best_ranks[key], key),
+    )
+    return [
+        ReviewMatch(document=documents[key], score=fused_scores[key])
+        for key in ordered[:limit]
+    ]
+
+
+def _semantic_search_reviews(
     vector_store: Any,
     query: str,
     *,
@@ -588,6 +798,146 @@ def search_reviews(
         if len(results) < k:
             return matches
         k *= _FILTER_OVERSAMPLE
+
+
+def _bm25_search_reviews(
+    indexed: tuple[BM25Retriever, dict[str, Document]],
+    query: str,
+    *,
+    limit: int,
+    min_rating: int | None,
+    max_rating: int | None,
+    start_date: date | None,
+    end_date: date | None,
+    sentiments: tuple[str, ...] | list[str],
+    restaurants: tuple[str, ...] | list[str],
+    countries: tuple[str, ...] | list[str],
+) -> list[ReviewMatch]:
+    retriever, documents_by_id = indexed
+    matches: list[ReviewMatch] = []
+    for source_id, score in retriever.search_with_scores(
+        query, limit=len(documents_by_id)
+    ):
+        document = documents_by_id.get(source_id)
+        if document is None:
+            continue
+        if not _passes_filters(
+            document.metadata,
+            min_rating=min_rating,
+            max_rating=max_rating,
+            start_date=start_date,
+            end_date=end_date,
+            sentiments=sentiments,
+            restaurants=restaurants,
+            countries=countries,
+        ):
+            continue
+        matches.append(ReviewMatch(document=document, score=float(score)))
+        if len(matches) == limit:
+            break
+    return matches
+
+
+def search_reviews(
+    vector_store: Any,
+    query: str,
+    *,
+    limit: int = 5,
+    min_rating: int | None = None,
+    max_rating: int | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    sentiments: tuple[str, ...] | list[str] = (),
+    restaurants: tuple[str, ...] | list[str] = (),
+    countries: tuple[str, ...] | list[str] = (),
+    retrieval_mode: str = DEFAULT_RETRIEVAL_MODE,
+) -> list[ReviewMatch]:
+    """Rank reviews and return the top `limit` that pass the filters.
+
+    Modes: ``semantic`` ranks by embedding distance only (bounded fetching);
+    ``bm25`` ranks by keyword overlap over the store's documents; ``hybrid``
+    (the default) fuses a semantic candidate pool and a BM25 candidate pool
+    with reciprocal rank fusion. Hybrid falls back to semantic ranking when
+    the store cannot supply document text for a BM25 index.
+    """
+    if retrieval_mode not in RETRIEVAL_MODES:
+        raise ValueError(f"retrieval_mode must be one of {', '.join(RETRIEVAL_MODES)}")
+    if retrieval_mode == "semantic":
+        return _semantic_search_reviews(
+            vector_store,
+            query,
+            limit=limit,
+            min_rating=min_rating,
+            max_rating=max_rating,
+            start_date=start_date,
+            end_date=end_date,
+            sentiments=sentiments,
+            restaurants=restaurants,
+            countries=countries,
+        )
+
+    indexed = _bm25_index(vector_store)
+    if retrieval_mode == "bm25":
+        if indexed is None:
+            raise ValueError(
+                "BM25 retrieval requires a vector store that supplies document text"
+            )
+        return _bm25_search_reviews(
+            indexed,
+            query,
+            limit=limit,
+            min_rating=min_rating,
+            max_rating=max_rating,
+            start_date=start_date,
+            end_date=end_date,
+            sentiments=sentiments,
+            restaurants=restaurants,
+            countries=countries,
+        )
+
+    if indexed is None:
+        return _semantic_search_reviews(
+            vector_store,
+            query,
+            limit=limit,
+            min_rating=min_rating,
+            max_rating=max_rating,
+            start_date=start_date,
+            end_date=end_date,
+            sentiments=sentiments,
+            restaurants=restaurants,
+            countries=countries,
+        )
+    candidate_limit = max(limit * _HYBRID_CANDIDATE_MULTIPLIER, _HYBRID_MIN_CANDIDATES)
+    semantic_candidates = _semantic_search_reviews(
+        vector_store,
+        query,
+        limit=candidate_limit,
+        min_rating=min_rating,
+        max_rating=max_rating,
+        start_date=start_date,
+        end_date=end_date,
+        sentiments=sentiments,
+        restaurants=restaurants,
+        countries=countries,
+    )
+    keyword_candidates = _bm25_search_reviews(
+        indexed,
+        query,
+        limit=candidate_limit,
+        min_rating=min_rating,
+        max_rating=max_rating,
+        start_date=start_date,
+        end_date=end_date,
+        sentiments=sentiments,
+        restaurants=restaurants,
+        countries=countries,
+    )
+    return _reciprocal_rank_fusion(
+        [semantic_candidates, keyword_candidates],
+        limit,
+        weights=[_SEMANTIC_RRF_WEIGHT, _KEYWORD_RRF_WEIGHT],
+    )
 
 
 def _passes_filters(

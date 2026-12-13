@@ -25,6 +25,8 @@ from local_review_intelligence.ollama_health import (
 )
 from local_review_intelligence.vector import (
     DEFAULT_DATA_PATH,
+    DEFAULT_RETRIEVAL_MODE,
+    RETRIEVAL_MODES,
     ColumnMapping,
     ReviewDataError,
     create_vector_store,
@@ -215,7 +217,10 @@ def _source_label(source: dict) -> str:
         details.append(f"{source['rating']}/5")
     if source.get("date") is not None:
         details.append(str(source["date"]))
-    details.append(f"distance {source['score']:.3f}")
+    if source.get("retrieval_mode") in ("bm25", "hybrid"):
+        details.append(f"score {source['score']:.4f}")
+    else:
+        details.append(f"distance {source['score']:.3f}")
     return " · ".join(details)
 
 
@@ -239,6 +244,7 @@ def serialize_sources(result) -> list[dict]:
             "country": source.document.metadata.get("country"),
             "content": source.document.page_content,
             "score": source.score,
+            "retrieval_mode": getattr(result, "retrieval_mode", "semantic"),
         }
         for source in result.sources
     ]
@@ -327,6 +333,25 @@ with st.sidebar:
             "each citing only supplied reviews."
         ),
         key="answer_format",
+    )
+    retrieval_mode = st.selectbox(
+        "Retrieval mode",
+        RETRIEVAL_MODES,
+        index=(
+            RETRIEVAL_MODES.index(DEFAULT_RETRIEVAL_MODE)
+            if DEFAULT_RETRIEVAL_MODE in RETRIEVAL_MODES
+            else 0
+        ),
+        format_func=lambda mode: {
+            "semantic": "Semantic",
+            "bm25": "BM25 keyword",
+            "hybrid": "Hybrid (semantic + BM25)",
+        }[mode],
+        help=(
+            "Hybrid fuses embedding search with keyword search over the "
+            "reviews. Semantic uses embeddings only; BM25 uses keywords only."
+        ),
+        key="retrieval_mode",
     )
     health = cached_health(ollama_host, chat_model, embedding_model)
     if health.ok:
@@ -552,9 +577,13 @@ if question:
                     restaurants=restaurant_filter,
                     countries=country_filter,
                     answer_format=answer_format,
+                    retrieval_mode=retrieval_mode,
                 )
             st.markdown(result.answer)
-            format_caption = f"Answer format: {result.answer_format}"
+            format_caption = (
+                f"Answer format: {result.answer_format}"
+                f" · Retrieval: {result.retrieval_mode}"
+            )
             if result.repair_attempted:
                 format_caption += " · one repair attempt"
             st.caption(format_caption)

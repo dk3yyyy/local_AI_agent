@@ -70,6 +70,15 @@ class DashboardRenderTest(unittest.TestCase):
         self.assertEqual(len(format_selectors), 1)
         self.assertEqual(format_selectors[0].value, "json")
         self.assertEqual(list(format_selectors[0].options), ["Text", "JSON"])
+        retrieval_selectors = [
+            item for item in application.selectbox if item.label == "Retrieval mode"
+        ]
+        self.assertEqual(len(retrieval_selectors), 1)
+        self.assertEqual(retrieval_selectors[0].value, "hybrid")
+        self.assertEqual(
+            list(retrieval_selectors[0].options),
+            ["Semantic", "BM25 keyword", "Hybrid (semantic + BM25)"],
+        )
 
     def test_adapts_uploaded_platform_schema(self) -> None:
         content = b"""Country,Restaurant Name,Sentiment,Review Title,Review Date,Review
@@ -169,9 +178,12 @@ Nigeria,Atlas Pizza,Neutral,Fair meal,2026-01-03,The meal was acceptable.
         self.assertEqual(list(application.exception), [])
         rendered_markdown = "\n".join(item.value for item in application.markdown)
         self.assertIn("Guests praise the crispy crust. [1]", rendered_markdown)
-        self.assertIn(
-            "Answer format: json",
-            [item.value for item in application.caption],
+        self.assertTrue(
+            any(
+                item.value.startswith("Answer format: json")
+                and "Retrieval: hybrid" in item.value
+                for item in application.caption
+            )
         )
 
 

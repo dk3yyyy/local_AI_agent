@@ -41,6 +41,19 @@ class EvaluationCLIReportTest(unittest.TestCase):
         with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
             build_parser().parse_args(["evaluate", "--answer-format", "yaml"])
 
+    def test_retrieval_mode_defaults_to_hybrid_and_accepts_semantic(self) -> None:
+        for command in (["evaluate"], ["ask", "Is the crust crisp?"], ["chat"]):
+            with self.subTest(command=command[0]):
+                self.assertEqual(
+                    build_parser().parse_args(command).retrieval_mode, "hybrid"
+                )
+                semantic = build_parser().parse_args(
+                    [*command, "--retrieval-mode", "semantic"]
+                )
+                self.assertEqual(semantic.retrieval_mode, "semantic")
+        with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+            build_parser().parse_args(["evaluate", "--retrieval-mode", "yaml"])
+
     def test_safe_endpoint_removes_credentials_query_and_fragment(self) -> None:
         endpoint = _safe_endpoint(
             "https://user:secret@example.com:11434/api?token=x#part"
@@ -110,6 +123,10 @@ class EvaluationCLIReportTest(unittest.TestCase):
                     return_value=(retrieval_metrics, (observation,)),
                 ),
                 patch(
+                    "local_review_intelligence.cli.run_retrieval_baseline",
+                    return_value=(retrieval_metrics, (observation,)),
+                ),
+                patch(
                     "local_review_intelligence.cli.model_metadata",
                     return_value={
                         "chat": {
@@ -174,6 +191,10 @@ class EvaluationCLIReportTest(unittest.TestCase):
         )
         self.assertIn("Retrieval comparison", markdown)
         self.assertEqual(payload["configuration"]["answer_format"], "json")
+        self.assertEqual(payload["configuration"]["retrieval_mode"], "hybrid")
+        self.assertEqual(payload["results"]["hybrid_retrieval"]["recall_at_k"], 1.0)
+        self.assertEqual(payload["schema_version"], 4)
+        self.assertIn("Hybrid (semantic + BM25)", markdown)
         self.assertIn("first_attempt_answer_count", payload["diagnostics"])
         self.assertIn("Answer format: `json`", markdown)
         self.assertIn("Answered on the first attempt:", markdown)
@@ -246,6 +267,10 @@ class EvaluationCLIReportTest(unittest.TestCase):
                     ),
                     patch(
                         "local_review_intelligence.cli.run_bm25_baseline",
+                        return_value=(retrieval_metrics, (observation,)),
+                    ),
+                    patch(
+                        "local_review_intelligence.cli.run_retrieval_baseline",
                         return_value=(retrieval_metrics, (observation,)),
                     ),
                     patches["ollama_version"],

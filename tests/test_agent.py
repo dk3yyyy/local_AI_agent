@@ -609,6 +609,15 @@ class StructuredAnswerTest(unittest.TestCase):
         self.assertEqual(model.formats, [None])
         self.assertEqual(result.answer_format, "text")
 
+    def test_unknown_retrieval_mode_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "retrieval_mode"):
+            answer_question(
+                "Signs?",
+                vector_store=_two_reviews(),
+                model=FormatAwareModel([]),
+                retrieval_mode="yaml",
+            )
+
     def test_unknown_answer_format_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             answer_question(

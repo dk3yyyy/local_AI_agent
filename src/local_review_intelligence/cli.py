@@ -22,11 +22,13 @@ from local_review_intelligence.agent import (
 )
 from local_review_intelligence.evaluation import (
     DEFAULT_EVALUATION_PATH,
+    EvaluationObservation,
     build_evaluation_report,
     load_evaluation_cases,
     retrieval_metrics_from_observations,
     run_bm25_baseline,
     run_rag_evaluation,
+    run_retrieval_baseline,
     write_evaluation_report,
 )
 from local_review_intelligence.ollama_health import (
@@ -39,6 +41,8 @@ from local_review_intelligence.ollama_health import (
 )
 from local_review_intelligence.vector import (
     DEFAULT_DATA_PATH,
+    DEFAULT_RETRIEVAL_MODE,
+    RETRIEVAL_MODES,
     ReviewDataError,
     create_vector_store,
     load_reviews,
@@ -69,6 +73,12 @@ def _add_runtime_arguments(parser: argparse.ArgumentParser) -> None:
         choices=ANSWER_FORMATS,
         default=DEFAULT_ANSWER_FORMAT,
         help="text: prose with [n] citations; json: schema-constrained points with citations",
+    )
+    parser.add_argument(
+        "--retrieval-mode",
+        choices=RETRIEVAL_MODES,
+        default=DEFAULT_RETRIEVAL_MODE,
+        help="semantic: embeddings only; bm25: keywords only; hybrid: fused semantic + BM25",
     )
 
 
@@ -255,6 +265,7 @@ def _answer(arguments: argparse.Namespace, question: str) -> None:
         restaurants=arguments.restaurant,
         countries=arguments.country,
         answer_format=arguments.answer_format,
+        retrieval_mode=arguments.retrieval_mode,
     )
     _print_answer(result)
 
@@ -285,17 +296,33 @@ def run(arguments: argparse.Namespace) -> int:
             model=model,
             limit=arguments.limit,
             answer_format=arguments.answer_format,
+            retrieval_mode=arguments.retrieval_mode,
         )
-        semantic_metrics = retrieval_metrics_from_observations(
+        semantic_metrics, semantic_observations = run_retrieval_baseline(
             cases,
-            observations,
+            vector_store=vector_store,
             limit=arguments.limit,
+            retrieval_mode="semantic",
         )
         baseline_metrics, baseline_observations = run_bm25_baseline(
             cases,
             vector_store=vector_store,
             limit=arguments.limit,
         )
+        if arguments.retrieval_mode == "hybrid":
+            hybrid_metrics = retrieval_metrics_from_observations(
+                cases,
+                observations,
+                limit=arguments.limit,
+            )
+            hybrid_observations: tuple[EvaluationObservation, ...] = ()
+        else:
+            hybrid_metrics, hybrid_observations = run_retrieval_baseline(
+                cases,
+                vector_store=vector_store,
+                limit=arguments.limit,
+                retrieval_mode="hybrid",
+            )
         print(json.dumps(metrics.as_dict(), indent=2, sort_keys=True))
         for observation in observations:
             print(
@@ -312,6 +339,9 @@ def run(arguments: argparse.Namespace) -> int:
                 baseline_metrics=baseline_metrics,
                 observations=observations,
                 baseline_observations=baseline_observations,
+                hybrid_metrics=hybrid_metrics,
+                semantic_observations=semantic_observations,
+                hybrid_observations=hybrid_observations,
                 configuration={
                     "chat_model": arguments.chat_model,
                     "embedding_model": arguments.embedding_model,
@@ -319,6 +349,7 @@ def run(arguments: argparse.Namespace) -> int:
                     "ollama_host": _safe_endpoint(arguments.ollama_host),
                     "evidence_limit": arguments.limit,
                     "answer_format": arguments.answer_format,
+                    "retrieval_mode": arguments.retrieval_mode,
                     "models": models,
                 },
                 provenance={

@@ -12,7 +12,12 @@ from local_review_intelligence.ollama_health import (
     DEFAULT_CHAT_MODEL,
     DEFAULT_OLLAMA_HOST,
 )
-from local_review_intelligence.vector import ReviewMatch, search_reviews
+from local_review_intelligence.vector import (
+    DEFAULT_RETRIEVAL_MODE,
+    RETRIEVAL_MODES,
+    ReviewMatch,
+    search_reviews,
+)
 
 NO_MATCH_MESSAGE = (
     "I could not find any reviews matching the current question and filters."
@@ -129,7 +134,8 @@ class AnswerResult:
     initial_failure_reason: str | None = None
     failure_reason: str | None = None
     repair_attempted: bool = False
-    answer_format: str = "text"
+    answer_format: str = DEFAULT_ANSWER_FORMAT
+    retrieval_mode: str = DEFAULT_RETRIEVAL_MODE
 
 
 def create_chat_model(
@@ -367,6 +373,7 @@ def answer_question(
     chat_model: str = DEFAULT_CHAT_MODEL,
     ollama_host: str = DEFAULT_OLLAMA_HOST,
     answer_format: str = DEFAULT_ANSWER_FORMAT,
+    retrieval_mode: str = DEFAULT_RETRIEVAL_MODE,
 ) -> AnswerResult:
     """Retrieve filtered evidence and produce a cited, grounded answer."""
     normalized_question = question.strip()
@@ -374,6 +381,8 @@ def answer_question(
         raise ValueError("question cannot be empty")
     if answer_format not in ANSWER_FORMATS:
         raise ValueError(f"answer_format must be one of {', '.join(ANSWER_FORMATS)}")
+    if retrieval_mode not in RETRIEVAL_MODES:
+        raise ValueError(f"retrieval_mode must be one of {', '.join(RETRIEVAL_MODES)}")
 
     matches = search_reviews(
         vector_store,
@@ -386,6 +395,7 @@ def answer_question(
         sentiments=sentiments,
         restaurants=restaurants,
         countries=countries,
+        retrieval_mode=retrieval_mode,
     )
     if not matches:
         return AnswerResult(
@@ -393,6 +403,7 @@ def answer_question(
             sources=(),
             failure_reason="empty_retrieval",
             answer_format=answer_format,
+            retrieval_mode=retrieval_mode,
         )
 
     retrieved_source_ids = tuple(
@@ -405,6 +416,7 @@ def answer_question(
             sources=(),
             failure_reason="retrieved_source_missing_id",
             answer_format=answer_format,
+            retrieval_mode=retrieval_mode,
         )
 
     answer_model = model or create_chat_model(model=chat_model, base_url=ollama_host)
@@ -430,6 +442,7 @@ def answer_question(
             sources=sources,
             retrieved_source_ids=retrieved_source_ids,
             answer_format=answer_format,
+            retrieval_mode=retrieval_mode,
             raw_response=raw_response,
         )
 
@@ -439,6 +452,7 @@ def answer_question(
             sources=(),
             retrieved_source_ids=retrieved_source_ids,
             answer_format=answer_format,
+            retrieval_mode=retrieval_mode,
             raw_response=raw_response,
             failure_reason=initial_failure_reason,
         )
@@ -463,6 +477,7 @@ def answer_question(
             sources=sources,
             retrieved_source_ids=retrieved_source_ids,
             answer_format=answer_format,
+            retrieval_mode=retrieval_mode,
             raw_response=raw_response,
             repair_response=repair_response,
             initial_failure_reason=initial_failure_reason,
@@ -478,6 +493,7 @@ def answer_question(
             sources=(),
             retrieved_source_ids=retrieved_source_ids,
             answer_format=answer_format,
+            retrieval_mode=retrieval_mode,
             abstained=True,
             raw_response=raw_response,
             repair_response=repair_response,
@@ -491,6 +507,7 @@ def answer_question(
         sources=(),
         retrieved_source_ids=retrieved_source_ids,
         answer_format=answer_format,
+        retrieval_mode=retrieval_mode,
         raw_response=raw_response,
         repair_response=repair_response,
         initial_failure_reason=initial_failure_reason,
