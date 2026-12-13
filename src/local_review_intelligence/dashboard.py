@@ -6,7 +6,12 @@ import streamlit as st
 from httpx import HTTPError
 from ollama import ResponseError
 
-from local_review_intelligence.agent import answer_question, create_chat_model
+from local_review_intelligence.agent import (
+    ANSWER_FORMATS,
+    DEFAULT_ANSWER_FORMAT,
+    answer_question,
+    create_chat_model,
+)
 from local_review_intelligence.dashboard_support import (
     DatasetSelection,
     prepare_uploaded_dataset,
@@ -308,6 +313,21 @@ with st.sidebar:
     ollama_host = st.text_input("Ollama host", value=DEFAULT_OLLAMA_HOST)
     chat_model = st.text_input("Chat model", value=DEFAULT_CHAT_MODEL)
     embedding_model = st.text_input("Embedding model", value=DEFAULT_EMBEDDING_MODEL)
+    answer_format = st.selectbox(
+        "Answer format",
+        ANSWER_FORMATS,
+        index=(
+            ANSWER_FORMATS.index(DEFAULT_ANSWER_FORMAT)
+            if DEFAULT_ANSWER_FORMAT in ANSWER_FORMATS
+            else 0
+        ),
+        format_func=lambda fmt: {"text": "Text", "json": "JSON"}[fmt],
+        help=(
+            "Text: freeform prose with [n] citations. JSON: structured points, "
+            "each citing only supplied reviews."
+        ),
+        key="answer_format",
+    )
     health = cached_health(ollama_host, chat_model, embedding_model)
     if health.ok:
         st.success("Ollama and both models are ready")
@@ -531,8 +551,13 @@ if question:
                     sentiments=sentiment_filter,
                     restaurants=restaurant_filter,
                     countries=country_filter,
+                    answer_format=answer_format,
                 )
             st.markdown(result.answer)
+            format_caption = f"Answer format: {result.answer_format}"
+            if result.repair_attempted:
+                format_caption += " · one repair attempt"
+            st.caption(format_caption)
             serialized_sources = serialize_sources(result)
             render_sources(serialized_sources)
             st.session_state[history_key].append(

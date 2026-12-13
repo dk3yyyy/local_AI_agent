@@ -91,7 +91,11 @@ The dashboard can immediately display dataset metrics and reviews. AI questions 
 2. Confirm the suggested column mapping. Only review text is required.
 3. Filter by any mapped ratings, dates, sentiments, restaurants, or countries.
 4. Review the adaptive metrics, distribution chart, and matching rows.
-5. Ask a question and expand the source records beneath the answer.
+5. Optionally choose the answer format in **Local models**: `Text` (default) writes prose
+   with `[n]` citations; `JSON` asks for structured points that each cite only supplied
+   reviews, then applies the same citation validation. The mode used is shown under
+   each answer.
+6. Ask a question and expand the source records beneath the answer.
 
 Common headers are detected automatically, including:
 
