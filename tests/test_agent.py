@@ -45,6 +45,11 @@ class FakeStore:
 
 
 class AnswerQuestionTest(unittest.TestCase):
+    def answer_in_text_mode(self, *arguments, **kwargs):
+        """These cases exercise the text pipeline, whatever the product default is."""
+        kwargs.setdefault("answer_format", "text")
+        return answer_question(*arguments, **kwargs)
+
     def test_builds_grounded_prompt_and_returns_cited_sources(self) -> None:
         document = Document(
             page_content="Great crust Crisp and flavorful.",
@@ -53,7 +58,7 @@ class AnswerQuestionTest(unittest.TestCase):
         )
         model = FakeModel()
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What do guests say about the crust?",
             vector_store=FakeStore([(document, 0.12)]),
             model=model,
@@ -77,7 +82,7 @@ class AnswerQuestionTest(unittest.TestCase):
             id="review-long-content-hash",
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What did the review say about the phenomenal crust?",
             vector_store=FakeStore([(document, 0.08)]),
             model=FakeModel("The crust was crispy and flavorful [1]."),
@@ -99,7 +104,7 @@ class AnswerQuestionTest(unittest.TestCase):
             id="review-b",
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What did guests say about the crust?",
             vector_store=FakeStore([(first, 0.08), (second, 0.1)]),
             model=FakeModel(
@@ -123,7 +128,7 @@ class AnswerQuestionTest(unittest.TestCase):
             id="review-long-content-hash",
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What did the review say about the phenomenal crust?",
             vector_store=FakeStore([(document, 0.08)]),
             model=FakeModel("Unsupported statement [2]."),
@@ -139,7 +144,7 @@ class AnswerQuestionTest(unittest.TestCase):
             id="review-1",
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What do guests say about the crust?",
             vector_store=FakeStore([(document, 0.12)]),
             model=FakeModel("Unsupported claim [review-999]."),
@@ -155,7 +160,7 @@ class AnswerQuestionTest(unittest.TestCase):
             id="review-1",
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What do guests say about the crust?",
             vector_store=FakeStore([(document, 0.12)]),
             model=FakeModel("The crust receives strong praise."),
@@ -171,7 +176,7 @@ class AnswerQuestionTest(unittest.TestCase):
             id="review-1",
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "Is parking available?",
             vector_store=FakeStore([(document, 0.5)]),
             model=FakeModel("\n  INSUFFICIENT_EVIDENCE  \n"),
@@ -195,7 +200,7 @@ class AnswerQuestionTest(unittest.TestCase):
             ]
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "Which ingredients are mentioned in the white pizza?",
             vector_store=FakeStore([(document, 0.1)]),
             model=model,
@@ -231,7 +236,7 @@ class AnswerQuestionTest(unittest.TestCase):
             ]
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What delivery problems did guests report?",
             vector_store=FakeStore([(document, 0.1)]),
             model=model,
@@ -262,7 +267,7 @@ class AnswerQuestionTest(unittest.TestCase):
         )
         model = SequenceModel(["INSUFFICIENT_EVIDENCE", "INSUFFICIENT_EVIDENCE"])
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "Is parking available?",
             vector_store=FakeStore([(document, 0.5)]),
             model=model,
@@ -284,7 +289,7 @@ class AnswerQuestionTest(unittest.TestCase):
         model = SequenceModel(
             ["INSUFFICIENT_EVIDENCE", "Unsupported parking claim [9]."]
         )
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "Is parking available?",
             vector_store=FakeStore([(document, 0.5)]),
             model=model,
@@ -318,7 +323,7 @@ class AnswerQuestionTest(unittest.TestCase):
                 model = SequenceModel(
                     ["INSUFFICIENT_EVIDENCE", "INSUFFICIENT_EVIDENCE"]
                 )
-                result = answer_question(
+                result = self.answer_in_text_mode(
                     question,
                     vector_store=FakeStore([(document, 0.5)]),
                     model=model,
@@ -350,7 +355,7 @@ class AnswerQuestionTest(unittest.TestCase):
 
         for position, response in responses.items():
             with self.subTest(position=position):
-                result = answer_question(
+                result = self.answer_in_text_mode(
                     "What do guests say about the crust?",
                     vector_store=FakeStore([(document, 0.5)]),
                     model=FakeModel(response),
@@ -376,7 +381,7 @@ class AnswerQuestionTest(unittest.TestCase):
                 "Guests praise the crispy crust [1].",
             ]
         )
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What do guests say about the crust?",
             vector_store=FakeStore([(document, 0.5)]),
             model=model,
@@ -397,7 +402,7 @@ class AnswerQuestionTest(unittest.TestCase):
             id="review-1",
         )
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "What do guests say about the crust?",
             vector_store=FakeStore([(document, 0.5)]),
             model=FakeModel("Guests praise the crust.\nINSUFFICIENT_EVIDENCE"),
@@ -412,7 +417,7 @@ class AnswerQuestionTest(unittest.TestCase):
     def test_does_not_call_model_when_filters_match_no_reviews(self) -> None:
         model = FakeModel()
 
-        result = answer_question(
+        result = self.answer_in_text_mode(
             "Anything recent?",
             vector_store=FakeStore([]),
             model=model,
@@ -595,7 +600,10 @@ class StructuredAnswerTest(unittest.TestCase):
         model = FormatAwareModel(["Cold center [1]."])
 
         result = answer_question(
-            "Signs of undercooking?", vector_store=_two_reviews(), model=model
+            "Signs of undercooking?",
+            vector_store=_two_reviews(),
+            model=model,
+            answer_format="text",
         )
 
         self.assertEqual(model.formats, [None])

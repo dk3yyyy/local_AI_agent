@@ -68,7 +68,7 @@ class DashboardRenderTest(unittest.TestCase):
             item for item in application.selectbox if item.label == "Answer format"
         ]
         self.assertEqual(len(format_selectors), 1)
-        self.assertEqual(format_selectors[0].value, "text")
+        self.assertEqual(format_selectors[0].value, "json")
         self.assertEqual(list(format_selectors[0].options), ["Text", "JSON"])
 
     def test_adapts_uploaded_platform_schema(self) -> None:
@@ -130,6 +130,10 @@ Nigeria,Atlas Pizza,Neutral,Fair meal,2026-01-03,The meal was acceptable.
             patch.object(agent, "create_chat_model", return_value=MixedTokenModel()),
         ):
             application = AppTest.from_file("dashboard.py").run(timeout=30)
+            format_selector = next(
+                item for item in application.selectbox if item.label == "Answer format"
+            )
+            format_selector.set_value("text").run(timeout=30)
             application.chat_input[0].set_value(
                 "What do guests say about the crust?"
             ).run(timeout=30)

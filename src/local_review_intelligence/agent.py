@@ -34,8 +34,10 @@ REPAIRABLE_FAILURE_REASONS = frozenset(
 # "text": the model writes prose with [n] citations (the original behaviour).
 # "json": the model must return JSON matching a schema built for each question, so
 # every point carries at least one citation and only supplied numbers are allowed.
+# JSON is the default: on the 30-case benchmark it answered 24/25 answerable cases
+# first-try with no citation failures, vs 21/25 and 19 repair attempts in text mode.
 ANSWER_FORMATS = ("text", "json")
-DEFAULT_ANSWER_FORMAT = os.getenv("ANSWER_FORMAT", "text")
+DEFAULT_ANSWER_FORMAT = os.getenv("ANSWER_FORMAT", "json")
 
 ANSWER_PROMPT = """You are a review analyst.
 Answer the question using only the supplied reviews. Do not add facts that are not present.
@@ -390,6 +392,7 @@ def answer_question(
             answer=NO_MATCH_MESSAGE,
             sources=(),
             failure_reason="empty_retrieval",
+            answer_format=answer_format,
         )
 
     retrieved_source_ids = tuple(
@@ -401,6 +404,7 @@ def answer_question(
             answer=CITATION_VALIDATION_MESSAGE,
             sources=(),
             failure_reason="retrieved_source_missing_id",
+            answer_format=answer_format,
         )
 
     answer_model = model or create_chat_model(model=chat_model, base_url=ollama_host)

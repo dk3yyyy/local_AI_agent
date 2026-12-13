@@ -91,10 +91,10 @@ The dashboard can immediately display dataset metrics and reviews. AI questions 
 2. Confirm the suggested column mapping. Only review text is required.
 3. Filter by any mapped ratings, dates, sentiments, restaurants, or countries.
 4. Review the adaptive metrics, distribution chart, and matching rows.
-5. Optionally choose the answer format in **Local models**: `Text` (default) writes prose
-   with `[n]` citations; `JSON` asks for structured points that each cite only supplied
-   reviews, then applies the same citation validation. The mode used is shown under
-   each answer.
+5. Optionally choose the answer format in **Local models**: `JSON` (default) asks for
+   structured points that each cite only supplied reviews; `Text` writes freeform prose
+   with `[n]` citations. Both pass through the same citation validation, and the mode
+   used is shown under each answer.
 6. Ask a question and expand the source records beneath the answer.
 
 Common headers are detected automatically, including:
@@ -149,20 +149,30 @@ Write a reproducible machine-readable report and a Markdown summary:
 uv run local-ai-agent evaluate --report-dir evaluation/results/my-run
 ```
 
-Try the structured answer mode. With `--answer-format json`, the model must return JSON that
-matches a schema built for each question: every point carries at least one citation, and only the
-numbers of the reviews actually supplied are allowed. The reply is then checked by the same
-citation validation as the default text mode, with the same single repair attempt.
+Structured (JSON) answers are the default. The model must return JSON that matches a schema
+built for each question: every point carries at least one citation, and only the numbers of the
+reviews actually supplied are allowed. The reply is converted to cited prose and checked by the
+same citation validation as text mode, with the same single repair attempt. Pass
+`--answer-format text` (or `ANSWER_FORMAT=text`) for the original freeform prose mode, which is
+also the fallback for chat models without structured-output support.
 
 ```bash
-uv run local-ai-agent ask "What do guests say about the crust?" --answer-format json
+uv run local-ai-agent ask "What do guests say about the crust?"            # JSON (default)
+uv run local-ai-agent ask "What do guests say about the crust?" --answer-format text
 ```
 
-Compare the two modes on the same machine and models before changing the default:
+On the 30-case benchmark (this machine, Ollama 0.32.5, `llama3.2` + `mxbai-embed-large`
+digests matching the committed reports), JSON mode beat text mode on every model-dependent
+metric: answer success 0.96 vs 0.84, citation validity 0.96 vs 0.84, expected-action accuracy
+0.967 vs 0.867, support proxy 0.88 vs 0.82, with abstention recall 1.000 in both. JSON answered
+24 cases on the first attempt with only 6 repair attempts (all abstention confirmations) and
+lower mean latency (2.65s vs 3.27s), vs 11 first-attempt answers and 19 repairs in text mode.
+The full reports are in `evaluation/results/json-run/` and `evaluation/results/text-run/`;
+reproduce the comparison with:
 
 ```bash
-uv run local-ai-agent evaluate --report-dir evaluation/results/text-run
-uv run local-ai-agent evaluate --answer-format json --report-dir evaluation/results/json-run
+uv run local-ai-agent evaluate --answer-format text --report-dir evaluation/results/text-run
+uv run local-ai-agent evaluate --report-dir evaluation/results/json-run
 ```
 
 Each report records its answer format and how many cases were answered on the first attempt,
@@ -203,7 +213,7 @@ The defaults can be changed through command options, dashboard controls, or thes
 | `OLLAMA_HOST` | `http://localhost:11434` |
 | `CHAT_MODEL` | `llama3.2` |
 | `EMBEDDING_MODEL` | `mxbai-embed-large` |
-| `ANSWER_FORMAT` | `text` (or `json`) |
+| `ANSWER_FORMAT` | `json` (or `text`) |
 | `LOCAL_AI_STORAGE_ROOT` | `~/.local/share/local-ai-agent` |
 
 ## Storage and indexing
@@ -292,6 +302,7 @@ ChromaDB is declared directly at the newest PyPI release verified during this up
 ## Current limitations
 
 - Semantic questions and measured evaluations require a reachable Ollama service and both configured models.
+- The default JSON answer format requires the chat model/Ollama endpoint to honour structured-output schemas; use text mode (`--answer-format text`, `ANSWER_FORMAT=text`, or the dashboard selector) for models without that support.
 - Browser uploads remain limited to 10 MB. Large datasets require a future chunked/local-path ingestion path rather than merely increasing Streamlit's limit.
 - Rating, date, sentiment, restaurant, and country filters are applied to ranked results. Search asks Chroma for only the top results it needs and widens the window (four times larger each step) only when filters reject too many, so unfiltered questions never fetch the whole collection. Very selective filters on very large collections can still rank many reviews; filtering inside the index is the next step.
 - Automatic mapping is conservative. Unfamiliar or ambiguous headers require confirmation in the dashboard.

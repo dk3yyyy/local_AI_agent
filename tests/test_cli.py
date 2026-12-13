@@ -30,16 +30,14 @@ class EvaluationCLIReportTest(unittest.TestCase):
         opted_in = build_parser().parse_args(["evaluate", "--include-raw-responses"])
         self.assertTrue(opted_in.include_raw_responses)
 
-    def test_answer_format_defaults_to_text_and_accepts_json(self) -> None:
+    def test_answer_format_defaults_to_json_and_accepts_text(self) -> None:
         for command in (["evaluate"], ["ask", "Is the crust crisp?"], ["chat"]):
             with self.subTest(command=command[0]):
                 self.assertEqual(
-                    build_parser().parse_args(command).answer_format, "text"
+                    build_parser().parse_args(command).answer_format, "json"
                 )
-                structured = build_parser().parse_args(
-                    [*command, "--answer-format", "json"]
-                )
-                self.assertEqual(structured.answer_format, "json")
+                text = build_parser().parse_args([*command, "--answer-format", "text"])
+                self.assertEqual(text.answer_format, "text")
         with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
             build_parser().parse_args(["evaluate", "--answer-format", "yaml"])
 
@@ -175,9 +173,9 @@ class EvaluationCLIReportTest(unittest.TestCase):
             "private repair text",
         )
         self.assertIn("Retrieval comparison", markdown)
-        self.assertEqual(payload["configuration"]["answer_format"], "text")
+        self.assertEqual(payload["configuration"]["answer_format"], "json")
         self.assertIn("first_attempt_answer_count", payload["diagnostics"])
-        self.assertIn("Answer format: `text`", markdown)
+        self.assertIn("Answer format: `json`", markdown)
         self.assertIn("Answered on the first attempt:", markdown)
 
     def test_evaluate_reports_late_ollama_provenance_failures(self) -> None:

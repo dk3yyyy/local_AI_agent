@@ -140,7 +140,7 @@ class RAGEvaluationTest(unittest.TestCase):
         model = EvaluationModel("Guests describe it as crispy [review-a].")
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=store, model=model
+            (case,), vector_store=store, model=model, answer_format="text"
         )
 
         self.assertEqual(store.search_calls, 1)
@@ -194,7 +194,7 @@ class RAGEvaluationTest(unittest.TestCase):
         model = EvaluationModel("INSUFFICIENT_EVIDENCE")
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=store, model=model
+            (case,), vector_store=store, model=model, answer_format="text"
         )
 
         self.assertEqual(store.search_calls, 1)
@@ -220,7 +220,10 @@ class RAGEvaluationTest(unittest.TestCase):
             return_value=malformed,
         ):
             _, observations = run_rag_evaluation(
-                (case,), vector_store=EvaluationStore(), model=object()
+                (case,),
+                vector_store=EvaluationStore(),
+                model=object(),
+                answer_format="text",
             )
 
         self.assertEqual(observations[0].outcome, "retrieved_source_missing_id")
@@ -243,7 +246,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         observation = observations[0]
@@ -269,7 +272,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         self.assertEqual(observations[0].outcome, "model_abstention_after_repair")
@@ -290,7 +293,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         _, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         observation = observations[0]
@@ -315,7 +318,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         observation = observations[0]
@@ -341,7 +344,7 @@ class RAGEvaluationTest(unittest.TestCase):
         )
 
         metrics, observations = run_rag_evaluation(
-            (case,), vector_store=EvaluationStore(), model=model
+            (case,), vector_store=EvaluationStore(), model=model, answer_format="text"
         )
 
         self.assertEqual(

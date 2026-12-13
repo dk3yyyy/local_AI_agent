@@ -13,7 +13,7 @@ from statistics import median
 from time import perf_counter
 from typing import Any
 
-from local_review_intelligence.agent import answer_question
+from local_review_intelligence.agent import DEFAULT_ANSWER_FORMAT, answer_question
 
 DEFAULT_EVALUATION_PATH = Path(
     str(files("local_review_intelligence.data").joinpath("rag_cases.json"))
@@ -451,7 +451,7 @@ def run_rag_evaluation(
     vector_store: Any,
     model: Any,
     limit: int = 5,
-    answer_format: str = "text",
+    answer_format: str = DEFAULT_ANSWER_FORMAT,
 ) -> tuple[EvaluationMetrics, tuple[EvaluationObservation, ...]]:
     collection = vector_store.get(include=["metadatas"])
     available_source_ids = {str(source_id) for source_id in collection["ids"]}
