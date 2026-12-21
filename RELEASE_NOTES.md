@@ -1,5 +1,9 @@
 # Unreleased
 
+## Dashboard demo
+
+- Replaced the README demo clip with a shorter recording of the current dashboard answering a question in the default JSON answer format with hybrid retrieval, citing two records and opening the first source. The wait between the question and the answer is compressed 3x; the clip was recorded on CPU-only hardware.
+
 ## Structured answers (now the default)
 
 - `--answer-format json` (or `ANSWER_FORMAT=json`) asks the model for JSON that matches a schema built for each question: every point must cite at least one review, and only the numbers of the supplied reviews are allowed. The result goes through the same citation validation and single repair as text mode.
