@@ -30,7 +30,7 @@ See the [architecture diagram and boundary notes](docs/architecture.md).
 
 ## Live workflow demo
 
-[Watch the silent 48-second dashboard demo](docs/assets/local-ai-agent-v0.2-demo.mp4). It shows the real local question trigger, indexing state, generated answer, validated citations, and an expanded source record using the bundled dataset.
+[Watch the silent 29-second dashboard demo](docs/assets/local-ai-agent-v0.2-demo.mp4). It shows the bundled 123-review dataset, a question about the crust, a JSON-mode answer with hybrid retrieval citing two records, and the first source record opened. The wait between the question and the answer is compressed 3x in the edit; the clip was recorded on CPU-only hardware with `llama3.2` and `mxbai-embed-large`.
 
 ## Requirements
 
